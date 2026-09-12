@@ -6,6 +6,7 @@ services:
       dockerfile: server/Dockerfile
     environment:
       - PORT=8000
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env or in the deploy environment}
     expose:
       - "8000"
     restart: unless-stopped
