@@ -8,6 +8,9 @@ const useHttps = process.env.HTTPS === '1'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss(), ...(useHttps ? [basicSsl()] : [])],
+  worker: { format: 'es' },
+  // Avoid a Vite reload in the middle of a call on first worklet use.
+  optimizeDeps: { include: ['@shiguredo/rnnoise-wasm'] },
   server: {
     host: true,
     proxy: {

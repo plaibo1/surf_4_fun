@@ -4,7 +4,8 @@ import { useVoiceRoom } from '@/composables/useVoiceRoom'
 import Button from '@/components/ui/button/Button.vue'
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
-import { Ear, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
+import NoiseModePicker from '@/components/NoiseModePicker.vue'
+import { Ear, Square, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
 import ParticipantList from '@/components/ParticipantList.vue'
@@ -47,8 +48,15 @@ const {
   isLocalSpeaking,
   localAudioLevel,
   volumeKing,
-  isNoiseSuppressionEnabled,
-  toggleNoiseSuppression,
+  checking,
+  checkLevel,
+  checkError,
+  toggleMicCheck,
+  noiseMode,
+  noisePending,
+  noiseNotice,
+  supportsStandard,
+  setNoiseMode,
   messages,
   sendMessage,
   ticTacToeState,
@@ -59,6 +67,9 @@ const {
   sendRPSAction,
   resetAllGames,
 } = useVoiceRoom()
+
+const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length)
+const meterLevel = computed(() => checking.value ? checkLevel.value : localAudioLevel.value)
 
 const isSharedPlayerVisible = ref(false)
 const isGamesVisible = ref(false)
@@ -343,7 +354,9 @@ onUnmounted(() => {
                   class="text-[9px] sm:text-[10px] font-bold bg-primary text-primary-foreground px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-tighter shadow-sm">Вы</span>
               </div>
               <p class="text-[11px] sm:text-sm font-medium flex items-center gap-1.5 mt-0.5">
-                <span v-if="isMuted" class="text-destructive flex items-center gap-1.5">
+                <span v-if="!hasMicrophone" class="text-muted-foreground">Нет звука</span>
+                <span v-else-if="checking" class="text-sky-400">Проверка</span>
+                <span v-else-if="isMuted" class="text-destructive flex items-center gap-1.5">
                   <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-destructive"></span>
                   Мут
                 </span>
@@ -356,13 +369,6 @@ onUnmounted(() => {
 
             <div
               class="flex items-center gap-1 sm:gap-2 bg-background/80 backdrop-blur-sm p-1 sm:p-2 rounded-[24px] sm:rounded-[24px] border border-primary/10 shadow-inner">
-              <Button :variant="isNoiseSuppressionEnabled ? 'success' : 'ghost'" size="icon"
-                @click="toggleNoiseSuppression"
-                class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95"
-                title="Подавление шума" aria-label="Подавление шума">
-                <Ear class="h-4 w-4 sm:h-5 sm:w-5" />
-              </Button>
-              <div class="h-6 sm:h-8 w-[1px] bg-border/50 mx-0.5 sm:mx-1"></div>
               <Button :variant="isTotalMuted ? 'destructive' : 'ghost'" @click="toggleTotalMute" size="icon"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 group relative overflow-hidden"
                 title="Тотальный мут" aria-label="Тотальный мут">
@@ -372,13 +378,41 @@ onUnmounted(() => {
                 </div>
                 <Headphones v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute" size="icon"
+              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute" :disabled="checking" size="icon"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                 title="Микрофон" aria-label="Включить/выключить микрофон">
                 <MicOff v-if="isMuted" class="h-4 w-4 sm:h-5 sm:w-5" />
                 <Mic v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </div>
+          </div>
+          <div class="w-full border-t border-white/10 pt-3 sm:pt-4">
+            <NoiseModePicker :mode="noiseMode" :pending="noisePending" :disabled="!hasMicrophone"
+              :supports-standard="supportsStandard" @select="setNoiseMode" />
+            <p v-if="noiseNotice" role="status" class="mt-2 text-xs text-amber-400">{{ noiseNotice }}</p>
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+              <Button type="button" :variant="checking ? 'secondary' : 'outline'"
+                class="w-full sm:w-52 rounded-xl text-xs" :aria-pressed="checking"
+                :disabled="!checking && (!hasMicrophone || isTotalMuted || noisePending)"
+                @click="toggleMicCheck">
+                <Square v-if="checking" aria-hidden="true" class="fill-current" />
+                <Ear v-else aria-hidden="true" />
+                {{ checking ? 'Остановить проверку' : 'Проверить микрофон' }}
+              </Button>
+              <div role="meter" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100"
+                :aria-valuenow="Math.round(meterLevel * 100)"
+                class="flex flex-1 min-w-32 items-center gap-0.5 h-4">
+                <span v-for="i in 32" :key="i" class="h-full flex-1 rounded-sm transition-colors duration-75"
+                  :class="i > meterLevel * 32 ? 'bg-white/10' : i > 29 ? 'bg-amber-400' : 'bg-green-400'" />
+              </div>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-muted-foreground" role="status">
+              <span v-if="checkError" class="text-amber-400">{{ checkError }}</span>
+              <template v-else-if="checking">В комнате вас не слышно. Говорите и переключайте режимы. Звук возвращается с задержкой 0,45 с.</template>
+              <template v-else-if="!hasMicrophone">Для проверки нужен доступ к микрофону.</template>
+              <template v-else-if="isTotalMuted">Для проверки отключите тотальный мут.</template>
+              <template v-else>Проверку слышите только вы. Используйте наушники, чтобы избежать эха.</template>
+            </p>
           </div>
         </CardContent>
       </Card>

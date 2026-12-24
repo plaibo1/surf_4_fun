@@ -1,9 +1,10 @@
-import { ref, computed, onUnmounted } from "vue";
+import { ref, computed, onUnmounted, watch } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
 import { useChat, type ChatMessage } from "./useChat";
 import { useSharedPlayer } from "./useSharedPlayer";
+import { useMicrophone } from "./useMicrophone";
 import { useAudioAnalyzer } from "./useAudioAnalyzer";
 import { useTicTacToe } from "./useTicTacToe";
 import { useCoinFlip } from "./useCoinFlip";
@@ -38,14 +39,13 @@ export function useVoiceRoom() {
   const participants = ref<Map<string, Participant>>(new Map());
   const roomId = ref("");
   const userName = ref("");
-  const isMuted = ref(localStorage.getItem("isMuted") === "true");
   const isTotalMuted = ref(localStorage.getItem("isTotalMuted") === "true");
+  const isMuted = ref(isTotalMuted.value || localStorage.getItem("isMuted") === "true");
   const isVideoEnabled = ref(false);
   const isScreenSharing = ref(false);
   const currentFacingMode = ref<"user" | "environment">("user");
   const cameraTrack = ref<MediaStreamTrack | null>(null);
   const screenTrack = ref<MediaStreamTrack | null>(null);
-  const isNoiseSuppressionEnabled = ref(false); // По умолчанию выключено
   const isConnected = ref(false);
   const roomFull = ref(false);
   const error = ref<string | null>(null);
@@ -101,22 +101,56 @@ export function useVoiceRoom() {
     },
   ]);
 
-  async function getLocalStream(): Promise<MediaStream> {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: false,
-    });
+  const {
+    noiseMode, noisePending, noiseNotice, supportsStandard,
+    startMicrophone, stopMicrophone, setNoiseMode,
+    checking, checkLevel, checkError, toggleMicCheck, stopCheck,
+  } = useMicrophone(isMuted, replaceAudio);
 
-    // Apply current mute state
-    stream.getAudioTracks().forEach((t) => {
-      t.enabled = !isMuted.value;
-    });
-
-    myStream.value = stream;
-    if (myId.value) {
-      trackSpeaking(myId.value, stream);
+  const roomMuted = computed(() => isMuted.value || checking.value);
+  watch([roomMuted, isTotalMuted], updateMuteStatus);
+  watch(isTotalMuted, () => {
+    for (const id of participants.value.keys()) setRemoteStreamVolume(id, getVolume(id));
+  });
+  watch([isMuted, isTotalMuted], ([muted, totalMuted]) => {
+    try {
+      localStorage.setItem("isMuted", String(muted));
+      localStorage.setItem("isTotalMuted", String(totalMuted));
+    } catch (error) {
+      console.warn("[Microphone] Failed to save mute preferences", error);
     }
-    return stream;
+  });
+
+  async function replaceAudio(track: MediaStreamTrack) {
+    const stream = myStream.value;
+    const previous = stream?.getAudioTracks()[0];
+    if (!stream || !previous) return;
+
+    // New peers must see the same track while existing senders switch.
+    stream.removeTrack(previous);
+    stream.addTrack(track);
+    const senders = () => Array.from(peerConnections.value.values()).flatMap(pc => pc.getSenders());
+    const results = await Promise.allSettled(
+      senders().filter(s => s.track === previous).map(s => s.replaceTrack(track)),
+    );
+    const failure = results.find(result => result.status === "rejected");
+    if (failure) {
+      // The stream may have been rebuilt by a concurrent camera/screen toggle.
+      myStream.value?.removeTrack(track);
+      myStream.value?.addTrack(previous);
+      await Promise.allSettled(
+        senders().filter(s => s.track === track).map(s => s.replaceTrack(previous)),
+      );
+      throw failure.reason;
+    }
+    // An analyser failure must not undo an already completed WebRTC switch.
+    if (myId.value && myStream.value) {
+      try {
+        trackSpeaking(myId.value, myStream.value);
+      } catch (error) {
+        console.warn("[Microphone] Failed to restart audio meter", error);
+      }
+    }
   }
 
   /** Drain queued ICE candidates for a peer after setRemoteDescription. */
@@ -161,7 +195,7 @@ export function useVoiceRoom() {
 
   function updateMuteStatus() {
     socket.value?.emit("update-mute-status", {
-      isMuted: isMuted.value,
+      isMuted: roomMuted.value,
       isTotalMuted: isTotalMuted.value,
     });
   }
@@ -320,8 +354,11 @@ export function useVoiceRoom() {
     error.value = null;
     initAudioContext();
     try {
-      await getLocalStream();
-    } catch (e) {
+      const audio = await startMicrophone();
+      if (!audio) return;
+      myStream.value = new MediaStream([audio]);
+    } catch {
+      stopMicrophone();
       error.value = "Нет доступа к микрофону";
       return;
     }
@@ -335,11 +372,6 @@ export function useVoiceRoom() {
     // } catch (err) {
     //   console.error("[WebRTC] Failed to fetch TURN servers:", err);
     // }
-
-    // Web Audio API has been removed, so no suspended context to resume here
-    // Safari might still require a user gesture to play audio tracks, but the tracks
-    // arrive asynchronously and our dummy audio is attached dynamically.
-    // Autoplay policy usually allows play() if the document has received a user gesture (like the join button click).
 
     const s = io(getSocketUrl());
     socket.value = s;
@@ -589,7 +621,7 @@ export function useVoiceRoom() {
     s.emit("join-room", {
       roomId: rId,
       userName: uName,
-      muteStatus: { isMuted: isMuted.value, isTotalMuted: isTotalMuted.value },
+      muteStatus: { isMuted: roomMuted.value, isTotalMuted: isTotalMuted.value },
     });
   }
 
@@ -598,7 +630,7 @@ export function useVoiceRoom() {
   function leave() {
     socket.value?.disconnect();
     socket.value = null;
-    myStream.value?.getTracks().forEach((t) => t.stop());
+    stopMicrophone();
     myStream.value = null;
     cameraTrack.value?.stop();
     cameraTrack.value = null;
@@ -633,52 +665,18 @@ export function useVoiceRoom() {
   }
 
   function toggleMute() {
+    if (checking.value) return;
     isMuted.value = !isMuted.value;
-    localStorage.setItem("isMuted", String(isMuted.value));
-
-    // Если мы включаем микрофон при активном тотальном муте — выключаем тотальный мут
-    if (!isMuted.value && isTotalMuted.value) {
-      isTotalMuted.value = false;
-      localStorage.setItem("isTotalMuted", "false");
-
-      // Восстанавливаем громкость всех участников
-      participants.value.forEach((p, id) => {
-        if (p.audioElement) {
-          const vol = getVolume(id);
-          p.audioElement.volume = vol / 100;
-        }
-      });
-    }
-
-    myStream.value?.getAudioTracks().forEach((t) => {
-      t.enabled = !isMuted.value;
-    });
-
-    updateMuteStatus();
+    if (!isMuted.value) isTotalMuted.value = false;
   }
 
   function toggleTotalMute() {
     isTotalMuted.value = !isTotalMuted.value;
-    localStorage.setItem("isTotalMuted", String(isTotalMuted.value));
 
     // Синхронизируем состояние микрофона с тотальным мутом
     isMuted.value = isTotalMuted.value;
-    localStorage.setItem("isMuted", String(isMuted.value));
 
-    // Обновляем состояние дорожек микрофона
-    myStream.value?.getAudioTracks().forEach((t) => {
-      t.enabled = !isMuted.value;
-    });
-
-    // Обновляем громкость всех участников
-    participants.value.forEach((p, id) => {
-      if (p.audioElement) {
-        const vol = getVolume(id);
-        p.audioElement.volume = (isTotalMuted.value ? 0 : vol) / 100;
-      }
-    });
-
-    updateMuteStatus();
+    if (isTotalMuted.value) stopCheck();
   }
 
   async function toggleVideo() {
@@ -824,25 +822,6 @@ export function useVoiceRoom() {
     }
   }
 
-  async function toggleNoiseSuppression() {
-    isNoiseSuppressionEnabled.value = !isNoiseSuppressionEnabled.value;
-    if (myStream.value) {
-      myStream.value.getAudioTracks().forEach(async (track) => {
-        try {
-          await track.applyConstraints({
-            noiseSuppression: isNoiseSuppressionEnabled.value,
-            echoCancellation: isNoiseSuppressionEnabled.value,
-          });
-        } catch (err) {
-          console.error(
-            "[WebRTC] Failed to apply noise suppression constraints",
-            err,
-          );
-        }
-      });
-    }
-  }
-
   function resetAllGames() {
     socket.value?.emit('reset-all-games', { roomId: roomId.value });
   }
@@ -861,12 +840,19 @@ export function useVoiceRoom() {
     setVolume,
     roomId,
     userName,
-    isMuted,
+    isMuted: roomMuted,
+    checking,
+    checkLevel,
+    checkError,
+    toggleMicCheck,
     isTotalMuted,
     isVideoEnabled,
     currentFacingMode,
     isScreenSharing,
-    isNoiseSuppressionEnabled,
+    noiseMode,
+    noisePending,
+    noiseNotice,
+    supportsStandard,
     isConnected,
     roomFull,
     error,
@@ -889,7 +875,7 @@ export function useVoiceRoom() {
     toggleVideo,
     switchCamera,
     toggleScreenShare,
-    toggleNoiseSuppression,
+    setNoiseMode,
     resetAllGames,
   };
 }
