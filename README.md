@@ -4,7 +4,7 @@
 
 ## Стек
 
-- **Frontend:** Vue 3, Vite, TypeScript, Tailwind CSS, Shadcn-vue (radix-vue + CVA)
+- **Frontend:** Vue 3, Vite, TypeScript, Tailwind CSS, Shadcn-vue (Reka UI + CVA)
 - **Backend:** Node.js, Socket.IO (сигналинг для WebRTC)
 - **Голос:** WebRTC (mesh), Web Audio API (GainNode для громкости)
 
@@ -79,4 +79,4 @@
 - `src/composables/useVoiceRoom.ts` — логика комнаты: WebRTC, громкость через GainNode
 - `src/components/VoiceRoom.vue` — UI комнаты и слайдеры громкости
 - `src/components/JoinForm.vue` — форма входа (имя, ID комнаты)
-- `src/components/ui/*` — Shadcn-vue: Button, Slider, Card, Input
+- `src/components/ui/*` — Shadcn-vue: Button, Slider, Card, Input, Drawer, Alert

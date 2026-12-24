@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SliderRoot, SliderTrack, SliderRange, SliderThumb } from 'radix-vue'
+import { SliderRoot, SliderTrack, SliderRange, SliderThumb } from 'reka-ui'
 import { computed } from 'vue'
 import { cn } from '@/lib/utils'
 

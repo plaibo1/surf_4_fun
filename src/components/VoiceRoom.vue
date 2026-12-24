@@ -69,7 +69,6 @@ const {
 } = useVoiceRoom()
 
 const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length)
-const meterLevel = computed(() => checking.value ? checkLevel.value : localAudioLevel.value)
 
 const isSharedPlayerVisible = ref(false)
 const isGamesVisible = ref(false)
@@ -400,10 +399,10 @@ onUnmounted(() => {
                 {{ checking ? 'Остановить проверку' : 'Проверить микрофон' }}
               </Button>
               <div role="meter" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100"
-                :aria-valuenow="Math.round(meterLevel * 100)"
+                :aria-valuenow="Math.round(checkLevel * 100)"
                 class="flex flex-1 min-w-32 items-center gap-0.5 h-4">
                 <span v-for="i in 32" :key="i" class="h-full flex-1 rounded-sm transition-colors duration-75"
-                  :class="i > meterLevel * 32 ? 'bg-white/10' : i > 29 ? 'bg-amber-400' : 'bg-green-400'" />
+                  :class="i > checkLevel * 32 ? 'bg-white/10' : i > 29 ? 'bg-amber-400' : 'bg-green-400'" />
               </div>
             </div>
             <p class="mt-2 text-xs leading-relaxed text-muted-foreground" role="status">

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 116" fill="none">
+  <defs>
+    <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r=".75" fill="#263346"/>
+    </pattern>
+    <pattern id="grille" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2.5" cy="2.5" r="1.1" fill="#12275e"/>
+    </pattern>
+    <path id="blade" d="M0-2C-6-10-3-15 2-15S12-8 2-1Z"/>
+  </defs>
+
+  <rect x="14" y="12" width="452" height="96" rx="14" fill="url(#grid)"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <!-- A small, noisy desk fan -->
+    <g transform="translate(40 59)" stroke="#ffcb65" stroke-width="2">
+      <path d="M-5 21-8 32M5 21 8 32M-12 33H12"/>
+      <circle r="21" fill="#15171c"/>
+      <g fill="#ffc253" stroke="none">
+        <use href="#blade"/>
+        <use href="#blade" transform="rotate(120)"/>
+        <use href="#blade" transform="rotate(240)"/>
+      </g>
+      <circle r="3" fill="#15171c"/>
+    </g>
+    <path d="m68 43 7-5-1 6 9-5M69 57h5l4-5 4 10 5-7 6 2M68 71l9 5-1-6 7 4"
+      stroke="#ffcb65" stroke-width="2.5"/>
+
+    <!-- Your microphone -->
+    <g stroke="#c0d8ff" stroke-width="3.5">
+      <path d="M95 57v3a25 25 0 0 0 50 0v-3M120 85v12M105 98h30"/>
+      <rect x="103" y="19" width="34" height="58" rx="17" fill="#276dff" stroke="#76aaff" stroke-width="2"/>
+      <rect x="107" y="23" width="26" height="33" rx="13" fill="url(#grille)" stroke="none"/>
+      <path d="M117 66h6" stroke="white"/>
+    </g>
+
+    <!-- Only the voice carries across -->
+    <path d="M158 57h11m7 0h3m8 0h2m102 0h14m-5-5 5 5-5 5" stroke="#5888eb" stroke-width="2.5"/>
+    <path d="M198 54v6m8-11v16m8-24v32m8-43v54m8-42v30m8-22v14m8-19v24m8-34v44m8-40v36m8-28v20m8-12v4"
+      stroke="#478bff" stroke-width="4"/>
+    <path d="M222 30v54m32-49v44" stroke="#8ac4ff" stroke-width="4"/>
+
+    <!-- The listener -->
+    <g stroke="#bcd8ff" stroke-width="3.5">
+      <path d="M324 72V55a36 36 0 0 1 72 0v17"/>
+      <path d="M329 50a31.5 31.5 0 0 1 62 0" stroke="#347cff" stroke-width="6"/>
+      <g fill="#215ee9" stroke="#73a8ff" stroke-width="2">
+        <path d="M334 59a15 15 0 0 0-15 15v2a15 15 0 0 0 15 15Z"/>
+        <path d="M386 59a15 15 0 0 1 15 15v2a15 15 0 0 1-15 15Z"/>
+        <rect x="333" y="56" width="11" height="38" rx="5.5" fill="#11234a"/>
+        <rect x="376" y="56" width="11" height="38" rx="5.5" fill="#11234a"/>
+      </g>
+    </g>
+    <path d="M415 58h4m6-5v10m7-16v22m7-15v8m6-4h3" stroke="#528fff" stroke-width="3"/>
+  </g>
+</svg>
