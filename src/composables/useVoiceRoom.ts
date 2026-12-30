@@ -33,7 +33,7 @@ export interface Participant {
 
 export type { ChatMessage };
 
-export function useVoiceRoom() {
+export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
   const { saveVolume, getVolume: getStorageVolume } = useVolumeStorage();
   const { playJoinSound, playLeaveSound, playMicSound, initAudioContext } = useSoundEffects();
   const socket = shallowRef<ReturnType<typeof io> | null>(null);
@@ -50,6 +50,7 @@ export function useVoiceRoom() {
   const cameraTrack = ref<MediaStreamTrack | null>(null);
   const screenTrack = ref<MediaStreamTrack | null>(null);
   const isConnected = ref(false);
+  const connectionLost = ref(false);
   const roomFull = ref(false);
   const error = ref<string | null>(null);
 
@@ -118,8 +119,13 @@ export function useVoiceRoom() {
     noiseMode, noisePending, noiseNotice, supportsStandard,
     startMicrophone, stopMicrophone, setNoiseMode,
     checking, checkLevel, checkError, toggleMicCheck, stopCheck,
-  } = useMicrophone(isMuted, replaceAudio);
+  } = useMicrophone(isMuted, replaceAudio, () => {
+    if (myId.value) stopTrackingSpeaking(myId.value);
+    // getAudioTracks() still lists ended tracks. Keep any active video streams.
+    if (myStream.value) myStream.value = new MediaStream(myStream.value.getVideoTracks());
+  });
 
+  const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length);
   const roomMuted = computed(() => isMuted.value || checking.value);
   watch([roomMuted, isTotalMuted], updateMuteStatus);
   watch(isTotalMuted, () => {
@@ -146,6 +152,7 @@ export function useVoiceRoom() {
     const results = await Promise.allSettled(
       senders().filter(s => s.track === previous).map(s => s.replaceTrack(track)),
     );
+    if (!myStream.value?.getAudioTracks().includes(track)) return;
     const failure = results.find(result => result.status === "rejected");
     if (failure) {
       // The stream may have been rebuilt by a concurrent camera/screen toggle.
@@ -397,7 +404,11 @@ export function useVoiceRoom() {
     socket.value = s;
 
     s.on("disconnect", () => {
-      if (socket.value === s) isConnected.value = false;
+      if (socket.value !== s) return;
+      connectionLost.value = !!myId.value || stopOnDisconnect;
+      isConnected.value = false;
+      // Desktop hides its indicator on disconnect. Never leave live P2P senders behind.
+      if (stopOnDisconnect) leave();
     });
 
     s.on(
@@ -427,6 +438,7 @@ export function useVoiceRoom() {
         rpsState?: typeof rpsState.value;
       }) => {
         myId.value = yourId;
+        connectionLost.value = false;
         isConnected.value = true;
         playJoinSound();
         setMessages(roomMessages || []);
@@ -449,6 +461,7 @@ export function useVoiceRoom() {
           trackSpeaking(yourId, myStream.value);
         }
         for (const p of list) {
+          if (socket.value !== s) return;
           peerVolumes.value[p.id] = 100;
           const pc = createPeerConnection(p.id, p.userName, p.streaming, p.muteStatus);
           console.log("[WebRTC] createOffer for", p.id);
@@ -651,8 +664,9 @@ export function useVoiceRoom() {
 
 
   function leave() {
-    socket.value?.disconnect();
+    const current = socket.value;
     socket.value = null;
+    current?.disconnect();
     stopMicrophone();
     myStream.value = null;
     cameraTrack.value?.stop();
@@ -675,7 +689,7 @@ export function useVoiceRoom() {
     isConnected.value = false;
     isVideoEnabled.value = false;
     isScreenSharing.value = false;
-    roomId.value = "";
+    if (!connectionLost.value) roomId.value = "";
     userName.value = "";
     peerVolumes.value = {};
     clearMessages();
@@ -686,23 +700,31 @@ export function useVoiceRoom() {
     clearAudioAnalyzerState();
   }
 
-  function toggleMute(source?: 'shortcut') {
-    if (checking.value) return;
+  function toggleMute(source?: 'shortcut', soundVolume = 1) {
+    if (checking.value || !hasMicrophone.value) return;
     isMuted.value = !isMuted.value;
     if (!isMuted.value) isTotalMuted.value = false;
-    if (source === 'shortcut') playMicSound(isMuted.value);
+    if (source === 'shortcut') playMicSound(isMuted.value, soundVolume);
   }
 
   function toggleTotalMute() {
     isTotalMuted.value = !isTotalMuted.value;
 
     // Синхронизируем состояние микрофона с тотальным мутом
-    isMuted.value = isTotalMuted.value;
+    isMuted.value = isTotalMuted.value || !hasMicrophone.value;
 
     if (isTotalMuted.value) stopCheck();
   }
 
+  // The permission prompt or screen picker may outlive the connection.
+  function canCapture(stream?: MediaStream) {
+    if (!stopOnDisconnect || isConnected.value) return true;
+    stream?.getTracks().forEach(track => track.stop());
+    return false;
+  }
+
   async function toggleVideo() {
+    if (!canCapture()) return;
     if (isVideoEnabled.value && cameraTrack.value) {
       isVideoEnabled.value = false;
       cameraTrack.value.stop();
@@ -733,6 +755,7 @@ export function useVoiceRoom() {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: currentFacingMode.value },
         });
+        if (!canCapture(stream)) return;
         const track = stream.getVideoTracks()[0];
         if (!track) throw new Error("No video track");
         isVideoEnabled.value = true;
@@ -772,6 +795,7 @@ export function useVoiceRoom() {
   }
 
   async function toggleScreenShare() {
+    if (!canCapture()) return;
     if (isScreenSharing.value && screenTrack.value) {
       isScreenSharing.value = false;
       screenTrack.value.stop();
@@ -803,6 +827,7 @@ export function useVoiceRoom() {
           video: true,
           audio: false,
         });
+        if (!canCapture(stream)) return;
         const track = stream.getVideoTracks()[0];
         if (!track) throw new Error("No screen track");
 
@@ -854,6 +879,7 @@ export function useVoiceRoom() {
   return {
     myId,
     myStream,
+    hasMicrophone,
     participants: participantList,
     diagnosticsOpen,
     peerVolumes,
@@ -878,6 +904,7 @@ export function useVoiceRoom() {
     noiseNotice,
     supportsStandard,
     isConnected,
+    connectionLost,
     roomFull,
     error,
     messages,

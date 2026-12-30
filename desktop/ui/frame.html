@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+  <title>Surf 4 Fun</title>
+  <style>
+    body { margin: 0; background: #0a0a0a; color: #b6baca; font: 600 12px system-ui, sans-serif }
+    header {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 4px 0 12px;
+      background: #0d1017;
+      border-bottom: 1px solid #ffffff0f;
+      user-select: none;
+      app-region: drag;
+    }
+    img { width: 16px; height: 16px; margin-right: 7px; border-radius: 4px; -webkit-user-drag: none }
+    nav { display: flex; margin-left: auto; gap: 2px; app-region: no-drag }
+    button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 24px;
+      border: none;
+      border-radius: 6px;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+    button:hover { color: white; background: #ffffff19 }
+    #close:hover { background: #d93d52 }
+    button:active { filter: brightness(.8) }
+    button:focus-visible { outline: 2px solid #79a8ff; outline-offset: -2px }
+    button::before { content: ''; width: 14px; height: 14px; background: currentColor; mask: var(--icon) center / contain no-repeat }
+    #minimize { --icon: url('../assets/minus.svg') }
+    #maximize { --icon: url('../assets/square.svg') }
+    #maximize.restore { --icon: url('../assets/copy.svg') }
+    #close { --icon: url('../assets/x.svg') }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: background-color .12s, color .12s }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img alt="" src="../assets/icon.png">
+    Surf 4 Fun
+    <nav aria-label="Окно">
+      <button id="minimize" title="Свернуть" aria-label="Свернуть"></button>
+      <button id="maximize" title="Развернуть" aria-label="Развернуть"></button>
+      <button id="close" title="Закрыть" aria-label="Закрыть"></button>
+    </nav>
+  </header>
+</body>
+</html>

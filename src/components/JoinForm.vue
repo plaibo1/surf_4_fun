@@ -2,11 +2,15 @@
 import { ref, onMounted, nextTick } from 'vue'
 import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
+import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
+import AboutAppButton from '@/components/download/AboutAppButton.vue'
 import { User, Hash, ArrowRight, Star } from 'lucide-vue-next'
+import { useDesktop } from '@/composables/useDesktop'
 import { useFavorites } from '@/composables/useFavorites'
 import roomLimits from '../../server/roomLimits.json'
 
 const { favorites } = useFavorites()
+const desktop = useDesktop()
 const roomId = ref('')
 const userName = ref('')
 const userNameInput = ref<{ input: HTMLInputElement } | null>(null)
@@ -66,7 +70,11 @@ function onSubmit() {
   <div class="w-full animate-in fade-in slide-in-from-bottom-8 duration-700">
     <div class="space-y-8">
       <div class="space-y-2">
-        <h2 class="text-2xl font-bold tracking-tight">Вход в комнату</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold tracking-tight">Вход в комнату</h2>
+          <DesktopSettingsButton v-if="desktop" />
+          <AboutAppButton v-else />
+        </div>
         <p class="text-sm text-muted-foreground">Укажите ваше имя и ID комнаты для подключения.</p>
       </div>
 

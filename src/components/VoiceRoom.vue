@@ -9,6 +9,10 @@ import Button from '@/components/ui/button/Button.vue'
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
 import NoiseModePicker from '@/components/NoiseModePicker.vue'
+import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
+import AboutAppButton from '@/components/download/AboutAppButton.vue'
+import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
+import { useDesktop } from '@/composables/useDesktop'
 import { Ear, Square, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
@@ -25,11 +29,14 @@ const props = defineProps<{
 const emit = defineEmits<{ leave: [] }>()
 
 const { toggleFavorite, isFavorite } = useFavorites()
+const desktop = useDesktop()
 
 const {
   myId,
   diagnosticsOpen,
   isConnected,
+  connectionLost,
+  hasMicrophone,
   participants,
   roomId,
   setVolume,
@@ -72,9 +79,7 @@ const {
   rpsState,
   sendRPSAction,
   resetAllGames,
-} = useVoiceRoom()
-
-const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length)
+} = useVoiceRoom({ stopOnDisconnect: !!desktop })
 
 function showRoomError(title: string, description: string, duration: number) {
   return toast.custom(markRaw(RoomToast), {
@@ -90,8 +95,7 @@ watch(roomFull, (full) => {
   emit('leave')
 })
 
-// A normal exit clears myId along with the connection.
-watch(() => !!myId.value && !isConnected.value, (lost, _, onCleanup) => {
+watch(connectionLost, (lost, _, onCleanup) => {
   if (!lost) return
   const id = showRoomError('Соединение потеряно',
     'Нет связи с сервером комнаты. Проверьте интернет и войдите в комнату заново.', Infinity)
@@ -112,9 +116,13 @@ const shortcutState = computed(() => {
   return isMuted.value ? 'muted' : 'live'
 })
 
+desktop?.bindRoom(isConnected, shortcutState, onMicShortcut)
+
 function onMicShortcut() {
   if (shortcutState.value === 'muted' || shortcutState.value === 'live') {
-    toggleMute('shortcut')
+    const settings = desktop?.info.value?.settings
+    const sound = isMuted.value ? settings?.unmuteSound : settings?.muteSound
+    toggleMute('shortcut', sound === false ? 0 : (settings?.soundVolume ?? 100) / 100)
   }
 }
 
@@ -180,6 +188,7 @@ const konami = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLe
 let recentKeys: string[] = []
 
 function handleKeyDown(event: KeyboardEvent) {
+  if (desktop?.open.value) return
   if (event.repeat || event.defaultPrevented || event.shiftKey || event.altKey) return
   const activeElement = document.activeElement
   const isInput = activeElement instanceof HTMLInputElement ||
@@ -222,6 +231,7 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <DesktopAnnouncement v-if="!desktop && isConnected" />
   <Teleport to="body">
     <CallDiagnostics v-if="diagnosticsOpen" :participants="participants" :connected="isConnected"
       @close="diagnosticsOpen = false" />
@@ -234,19 +244,19 @@ onUnmounted(() => {
       <!-- Главная панель комнаты (Command Center) -->
       <div class="flex flex-col gap-4">
         <!-- Room Identity & Top Actions -->
-        <div class="bg-card/40 backdrop-blur-3xl p-5 sm:p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden group flex flex-col xl:flex-row gap-5 xl:gap-6 justify-between items-start xl:items-center">
+        <div class="bg-card/40 backdrop-blur-3xl p-5 sm:p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden group flex flex-col gap-5 justify-between items-start"
+          :class="{ 'xl:flex-row xl:gap-6 xl:items-center': !desktop }">
           <!-- Ambient glow -->
           <div class="absolute -top-24 -right-24 w-48 h-48 bg-primary/20 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/30 transition-colors duration-1000"></div>
           
-          <!-- Левая часть: Название, статус и мобильная кнопка выхода -->
-          <div class="flex flex-col gap-3 relative z-10 w-full min-w-0 xl:w-auto xl:flex-1">
+          <div class="flex flex-col gap-3 relative z-10 w-full min-w-0" :class="{ 'xl:w-auto xl:flex-1': !desktop }">
             <div class="flex items-center justify-between gap-4 w-full">
               <h2 class="text-3xl sm:text-4xl font-black tracking-tighter text-foreground uppercase truncate">
                 {{ roomId }}
               </h2>
-              <!-- Кнопка выхода (Мобильная) -->
               <Button variant="destructive" size="icon"
-                class="xl:hidden h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg shadow-destructive/20 hover:-translate-y-1 active:scale-90 shrink-0 transition-all" 
+                class="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg shadow-destructive/20 hover:-translate-y-1 active:scale-90 shrink-0 transition-all"
+                :class="{ 'xl:hidden': !desktop }"
                 @click="onLeave" title="Выйти из комнаты" aria-label="Выйти из комнаты">
                 <LogOut class="h-4 w-4 sm:h-5 sm:w-5 sm:ml-1" />
               </Button>
@@ -262,7 +272,7 @@ onUnmounted(() => {
               </div>
               
               <!-- Small Participants Avatars -->
-              <div class="flex -space-x-2 shrink-0">
+              <div v-if="participants.length" class="flex -space-x-2 shrink-0">
                 <div v-for="p in participants.slice(0, 3)" :key="p.id"
                   class="w-6 h-6 rounded-full border border-background bg-gradient-to-br from-primary to-primary/50 flex items-center justify-center text-[9px] font-black shadow-sm cursor-default">
                   {{ p.userName.charAt(0).toUpperCase() }}
@@ -272,11 +282,12 @@ onUnmounted(() => {
                   +{{ participants.length - 3 }}
                 </div>
               </div>
+              <AboutAppButton v-if="!desktop" in-room />
             </div>
           </div>
 
-          <!-- Правая часть: Управление (Пилюля) и десктопная кнопка выхода -->
-          <div class="flex items-center justify-between xl:justify-end gap-4 relative z-10 w-full xl:w-auto shrink-0">
+          <div class="flex items-center justify-between gap-4 relative z-10 w-full shrink-0"
+            :class="{ 'xl:w-auto xl:justify-end': !desktop }">
             <!-- Action Pill (Scrollable on small screens if needed) -->
             <div class="flex-1 xl:flex-none overflow-x-auto hide-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0">
               <div class="flex items-center gap-1 bg-black/20 p-1 rounded-full border border-white/5 backdrop-blur-md w-max">
@@ -302,8 +313,8 @@ onUnmounted(() => {
               </div>
             </div>
 
-            <!-- Кнопка выхода (Десктоп) -->
-            <Button variant="destructive" size="icon"
+            <DesktopSettingsButton />
+            <Button v-if="!desktop" variant="destructive" size="icon"
               class="hidden xl:flex h-12 w-12 rounded-full shadow-lg shadow-destructive/20 hover:-translate-y-1 active:scale-90 shrink-0 transition-all" 
               @click="onLeave" title="Выйти из комнаты" aria-label="Выйти из комнаты">
               <LogOut class="h-5 w-5 ml-1" />
@@ -326,7 +337,7 @@ onUnmounted(() => {
 
         <!-- Action Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button aria-label="Демонстрация экрана" 
+          <button aria-label="Демонстрация экрана" :disabled="desktop && !isConnected"
             class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group cursor-pointer"
             :class="isScreenSharing ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
             @click="toggleScreenShare">
@@ -334,7 +345,7 @@ onUnmounted(() => {
             <span class="text-[10px] font-bold uppercase tracking-widest">{{ isScreenSharing ? 'Экран в эфире' : 'Экран' }}</span>
           </button>
 
-          <button aria-label="Включить камеру" 
+          <button aria-label="Включить камеру" :disabled="desktop && !isConnected"
             class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group cursor-pointer"
             :class="isVideoEnabled ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
             @click="toggleVideo">
@@ -418,9 +429,9 @@ onUnmounted(() => {
               </div>
               <div
                 class="absolute -bottom-1 -right-1 flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full border-2 sm:border-4 border-background shadow-lg transition-colors duration-300"
-                :class="isMuted ? 'bg-destructive' : 'bg-green-500'">
+                :class="!hasMicrophone ? 'bg-zinc-600' : isMuted ? 'bg-destructive' : 'bg-green-500'">
                 <HeadphoneOff v-if="isTotalMuted" aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
-                <MicOff v-else-if="isMuted" aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
+                <MicOff v-else-if="isMuted || !hasMicrophone" aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
                 <Mic v-else aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
               </div>
             </div>
@@ -456,11 +467,11 @@ onUnmounted(() => {
                 </div>
                 <Headphones v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking" size="icon"
+              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking || !hasMicrophone" size="icon"
                 :data-s4f-mic="shortcutState" @s4f-toggle-mic="onMicShortcut"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                 title="Микрофон" aria-label="Включить/выключить микрофон">
-                <MicOff v-if="isMuted" class="h-4 w-4 sm:h-5 sm:w-5" />
+                <MicOff v-if="isMuted || !hasMicrophone" class="h-4 w-4 sm:h-5 sm:w-5" />
                 <Mic v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </div>

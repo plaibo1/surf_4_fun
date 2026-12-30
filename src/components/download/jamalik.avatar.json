@@ -1,0 +1,30 @@
+{
+  "name": "Jamalik",
+  "body": {
+    "primary": {
+      "type": "trapezoid", "width": 196, "height": 186, "depth": 190,
+      "roundness": 5, "topScale": 0.77, "bottomScale": 1.23
+    },
+    "nodes": [
+      {
+        "color": "#598aff",
+        "surface": { "type": "sphere", "width": 26, "height": 12, "depth": 12, "roundness": 1 },
+        "position": [-62, 25, 82],
+        "rotation": [0, 0, 0]
+      },
+      {
+        "color": "#598aff",
+        "surface": { "type": "sphere", "width": 26, "height": 12, "depth": 12, "roundness": 1 },
+        "position": [62, 25, 82],
+        "rotation": [0, 0, 0]
+      }
+    ]
+  },
+  "colors": { "body": "#f1f5ff", "eyes": "#11132c" },
+  "style": { "outline": { "enabled": true, "color": "#10132e", "width": 4, "opacity": 1 } },
+  "face": {
+    "eyes": { "width": 0.9, "height": 0.9, "gap": 1.05, "shiftY": -0.07 },
+    "mouth": { "enabled": true, "shape": "curve", "curve": 85, "width": 31, "height": 6, "x": 0, "y": 17, "angle": 0 },
+    "perspective": 0
+  }
+}

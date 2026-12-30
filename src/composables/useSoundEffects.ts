@@ -19,7 +19,7 @@ export function useSoundEffects() {
   /**
    * Создает мягкий синтезированный звук
    */
-  function createChime(freqs: number[], startTime: number, duration: number, isLeaving = false) {
+  function createChime(freqs: number[], startTime: number, duration: number, isLeaving = false, volume = 1) {
     const ctx = initAudioContext();
     const mainGain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
@@ -30,8 +30,8 @@ export function useSoundEffects() {
     filter.frequency.exponentialRampToValueAtTime(200, startTime + duration);
 
     mainGain.gain.setValueAtTime(0, startTime);
-    mainGain.gain.linearRampToValueAtTime(0.15, startTime + 0.02);
-    mainGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    mainGain.gain.linearRampToValueAtTime(0.15 * volume, startTime + 0.02);
+    mainGain.gain.exponentialRampToValueAtTime(0.001 * volume, startTime + duration);
 
     freqs.forEach((freq, i) => {
       const osc = ctx.createOscillator();
@@ -86,7 +86,7 @@ export function useSoundEffects() {
     createChime([523.25, 392.00], now, 0.5, true);
   }
 
-  function playMuteSound(ctx: AudioContext) {
+  function playMuteSound(ctx: AudioContext, volume: number) {
     const now = ctx.currentTime;
     // Два сухих щелчка без эха. Второй звучит ниже и сильнее, как закрытие защёлки.
     const clicks = [
@@ -102,8 +102,8 @@ export function useSoundEffects() {
       osc.frequency.setValueAtTime(from, start);
       osc.frequency.exponentialRampToValueAtTime(to, start + 0.014);
       gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(peak, start + 0.004);
-      gain.gain.exponentialRampToValueAtTime(peak * 0.55, start + duration * 0.3);
+      gain.gain.linearRampToValueAtTime(peak * volume, start + 0.004);
+      gain.gain.exponentialRampToValueAtTime(peak * volume * 0.55, start + duration * 0.3);
       gain.gain.exponentialRampToValueAtTime(0.00001, start + duration);
 
       osc.connect(gain).connect(ctx.destination);
@@ -112,13 +112,14 @@ export function useSoundEffects() {
     }
   }
 
-  function playMicSound(muted: boolean) {
+  function playMicSound(muted: boolean, volume = 1) {
+    if (volume <= 0) return;
     const ctx = initAudioContext();
-    if (muted) return playMuteSound(ctx);
+    if (muted) return playMuteSound(ctx, volume);
 
     const now = ctx.currentTime;
-    createChime([520], now, 0.1);
-    createChime([820], now + 0.08, 0.12);
+    createChime([520], now, 0.1, false, volume);
+    createChime([820], now + 0.08, 0.12, false, volume);
   }
 
   return {

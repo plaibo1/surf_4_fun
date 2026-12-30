@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Индикатор микрофона</title>
+  <link rel="stylesheet" href="indicator.css">
+  <style>
+    body { margin: 7px; display: flex; overflow: hidden }
+    .glyph::before { content: ''; display: block; height: 100%; background: currentColor; mask: var(--icon) center / contain no-repeat }
+    .moving { -webkit-app-region: drag; outline: 2px solid #6ba5ff; outline-offset: 2px }
+  </style>
+</head>
+<body>
+  <main class="surf-indicator">
+    <i class="glyph"></i>
+    <span class="caption"></span>
+  </main>
+</body>
+</html>

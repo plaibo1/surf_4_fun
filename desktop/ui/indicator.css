@@ -1,0 +1,46 @@
+/* Shared between the click-through window and the samples in desktop settings. */
+.surf-indicator {
+  --signal: #51f2b0;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .28em;
+  padding: .25em;
+  border-radius: .47em;
+  font: 600 var(--mic-size)/1 system-ui, sans-serif;
+  color: var(--signal);
+  white-space: nowrap;
+  user-select: none;
+}
+.surf-indicator[data-state="muted"] { --signal: #ff6576 }
+.surf-indicator[data-state="deafened"] { --signal: #ff9a54 }
+.surf-indicator[data-state="checking"] { --signal: #ffda65 }
+.surf-indicator[data-state="waiting"] { --signal: #c1ccdc }
+.surf-indicator:not([data-style="plain"]) {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, currentColor 14%, transparent), transparent 78%),
+    #0a0e17;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent),
+    inset 0 1px 0 #ffffff28,
+    0 1px 2px #0008, 0 2px 6px #0005;
+}
+.surf-indicator[data-style="label"] {
+  padding-right: max(.38em, 12px);
+  border-radius: .42em;
+}
+.surf-indicator > .glyph {
+  display: block;
+  width: 1em;
+  height: 1em;
+  filter: drop-shadow(0 1px 1px #0006);
+}
+.surf-indicator[data-style="plain"] > .glyph {
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000d);
+}
+.surf-indicator > .caption {
+  font-size: clamp(12px, .48em, 16px);
+  letter-spacing: -.015em;
+  color: #f7f9ff;
+}
+.surf-indicator > .caption:empty { display: none }

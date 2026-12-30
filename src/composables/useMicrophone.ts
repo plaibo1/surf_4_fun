@@ -18,6 +18,8 @@ interface Microphone {
 
 function release(mic?: Microphone) {
   if (!mic) return
+  mic.input.onended = null
+  if (mic.roomTrack) mic.roomTrack.onended = null
   mic.roomTrack?.stop()
   mic.input.stop()
   return mic.filter?.close()
@@ -87,6 +89,7 @@ async function capture(mode: NoiseMode, signal: AbortSignal, current?: MediaStre
 export function useMicrophone(
   isMuted: Ref<boolean>,
   replaceAudio: (track: MediaStreamTrack) => Promise<void>,
+  onInputLost: () => void,
 ) {
   const supportsStandard = !!navigator.mediaDevices?.getSupportedConstraints().noiseSuppression
   const defaultMode = supportsStandard ? 'standard' : 'off'
@@ -100,6 +103,21 @@ export function useMicrophone(
   let active: Microphone | undefined
   let pending: Microphone | undefined
   let session = new AbortController()
+
+  // A worklet's output can stay live after the physical device is gone.
+  function watchDevice(mic: Microphone) {
+    function ended() {
+      if (mic !== active) return
+      isMuted.value = true
+      stopMicrophone()
+      onInputLost()
+      noiseNotice.value = 'Микрофон отключён. Подключите устройство и войдите в комнату заново.'
+    }
+    mic.input.onended = ended
+    if (mic.roomTrack) mic.roomTrack.onended = ended
+    // The device could have disappeared while loading the filter or replacing senders.
+    if (mic.input.readyState === 'ended' || mic.roomTrack?.readyState === 'ended') ended()
+  }
 
   function syncMute() {
     // A sender can still be using the old track until replaceTrack resolves.
@@ -163,6 +181,8 @@ export function useMicrophone(
     }
     if (signal.aborted) return
     active.roomTrack = (active.filter?.track ?? mic).clone()
+    watchDevice(active)
+    if (signal.aborted) return
     syncMute()
     return active.roomTrack
   }
@@ -184,6 +204,7 @@ export function useMicrophone(
       signal.throwIfAborted()
       active = next
       pending = undefined
+      watchDevice(next)
       listenTo(output)
       await release(previous)
     } catch (error) {

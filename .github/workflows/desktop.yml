@@ -1,0 +1,98 @@
+name: Desktop installers
+
+on:
+  push:
+    tags: ['desktop-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.deleted == false
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, platform: mac, arch: arm64, ext: dmg }
+          - { os: macos-latest, platform: mac, arch: x64, ext: dmg }
+          - { os: windows-latest, platform: win, arch: x64, ext: exe }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Check release tag against desktop/package.json
+        shell: bash
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict')
+          const { version } = require('./package.json')
+          const { stableVersion } = require('./dist/releases')
+          assert.match(version, stableVersion)
+          assert.equal(process.env.GITHUB_REF_NAME, 'desktop-v' + version)
+          NODE
+      - run: npm run package -- --${{ matrix.platform }} --${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.platform }}-${{ matrix.arch }}
+          path: desktop/release/Surf4Fun-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.ext }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 20
+    concurrency:
+      group: desktop-releases
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          path: release
+          merge-multiple: true
+      - name: Publish all three installers to GitHub Releases
+        working-directory: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          assets=(Surf4Fun-mac-arm64.dmg Surf4Fun-mac-x64.dmg Surf4Fun-win-x64.exe)
+          for file in "${assets[@]}"; do
+            if [[ ! -f "$file" || ! -s "$file" ]]; then
+              echo "::error::Missing or empty installer $file"
+              exit 1
+            fi
+          done
+
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | [.tag_name, .draft, .prerelease] | @tsv')
+          while IFS=$'\t' read -r tag draft prerelease; do
+            if [[ "$tag" == "$GITHUB_REF_NAME" ]]; then
+              echo "::error::A release or draft already exists for $tag"
+              exit 1
+            fi
+            if [[ "$draft" == false && "$prerelease" == false && "$tag" =~ ^desktop-v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
+                ! printf '%s\n' "$tag" "$GITHUB_REF_NAME" | sort -VC; then
+              echo "::error::A newer desktop release already exists ($tag)"
+              exit 1
+            fi
+          done <<< "$releases"
+
+          # With assets attached, gh creates a draft and only publishes after every upload succeeds.
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --verify-tag --latest \
+            --title "Surf 4 Fun ${GITHUB_REF_NAME#desktop-v}" --generate-notes

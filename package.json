@@ -16,6 +16,9 @@
     "extension:dev": "node extension/build.mjs --dev"
   },
   "dependencies": {
+    "@bible-strong/avatar-web": "1.3.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.1",
     "@fontsource/geist-sans": "^5.2.5",
     "@sapphi-red/web-noise-suppressor": "^0.4.2",
     "@shiguredo/rnnoise-wasm": "2025.1.5",

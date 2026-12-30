@@ -12,6 +12,11 @@ const router = createRouter({
       component: HomeView
     },
     {
+      path: '/download',
+      name: 'download',
+      component: () => import('@/views/DownloadView.vue')
+    },
+    {
       path: '/admin',
       name: 'admin',
       component: AdminView

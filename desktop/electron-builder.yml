@@ -1,0 +1,29 @@
+appId: com.surf4fun.desktop
+productName: Surf 4 Fun
+directories:
+  output: release
+files:
+  - dist/**/*
+  - ui/**/*
+  - assets/**/*
+publish: null
+mac:
+  target: dmg
+  icon: assets/icon.png
+  category: public.app-category.social-networking
+  identity: "-"
+  entitlements: entitlements.mac.plist
+  entitlementsInherit: entitlements.mac.plist
+  notarize: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Микрофон нужен для общения в голосовых комнатах Surf 4 Fun.
+    NSCameraUsageDescription: Камера нужна для видеосвязи с участниками комнаты Surf 4 Fun.
+dmg:
+  artifactName: Surf4Fun-mac-${arch}.dmg
+win:
+  icon: assets/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: Surf4Fun-win-${arch}.exe

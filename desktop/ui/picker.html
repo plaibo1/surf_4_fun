@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+  <title>Демонстрация экрана</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color-scheme: dark;
+      color: #fafafa;
+      background: #101010;
+      font: 14px system-ui, sans-serif;
+    }
+    h1 { font-size: 19px; margin: 22px 24px 12px }
+    h2 { font-size: 14px; color: #bdbdbd; margin: 10px 0 }
+    main { padding: 0 24px 16px; overflow: auto }
+    section { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 12px }
+    button {
+      color: inherit;
+      background: #242424;
+      border: 1px solid #383838;
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 500;
+      padding: 9px 16px;
+      cursor: pointer;
+    }
+    section button { padding: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    button:hover { background: #303030 }
+    button:focus-visible { outline: 2px solid #609bf8; outline-offset: 2px }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: contain;
+      background: #121212;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    footer {
+      margin-top: auto;
+      padding: 14px 24px;
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #bbb;
+    }
+    footer button { color: #fff }
+  </style>
+</head>
+<body>
+  <h1>Что показать участникам комнаты?</h1>
+  <main></main>
+  <footer>
+    Звук компьютера передаваться не будет.
+    <button id="cancel" type="button">Отмена</button>
+  </footer>
+</body>
+</html>

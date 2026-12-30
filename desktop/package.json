@@ -1,0 +1,21 @@
+{
+  "name": "surf-4-fun-desktop",
+  "productName": "Surf 4 Fun",
+  "description": "Голосовые комнаты Surf 4 Fun",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.cjs",
+    "start": "npm run build && electron .",
+    "dev": "npm run build && electron . --local",
+    "package": "npm run build && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.1",
+    "typescript": "~5.9.3"
+  }
+}

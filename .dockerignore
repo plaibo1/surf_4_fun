@@ -1,4 +1,7 @@
 node_modules
+desktop/**
+!desktop/src/releases.ts
+!desktop/ui/indicator.css
 dist
 .git
 .env
