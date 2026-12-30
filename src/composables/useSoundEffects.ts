@@ -86,10 +86,39 @@ export function useSoundEffects() {
     createChime([523.25, 392.00], now, 0.5, true);
   }
 
+  function playMuteSound(ctx: AudioContext) {
+    const now = ctx.currentTime;
+    // Два сухих щелчка без эха. Второй звучит ниже и сильнее, как закрытие защёлки.
+    const clicks = [
+      { offset: 0, from: 740, to: 700, peak: 0.012, duration: 0.078 },
+      { offset: 0.1, from: 512, to: 330, peak: 0.019, duration: 0.13 },
+    ];
+
+    for (const { offset, from, to, peak, duration } of clicks) {
+      const start = now + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(from, start);
+      osc.frequency.exponentialRampToValueAtTime(to, start + 0.014);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(peak, start + 0.004);
+      gain.gain.exponentialRampToValueAtTime(peak * 0.55, start + duration * 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.00001, start + duration);
+
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration);
+    }
+  }
+
   function playMicSound(muted: boolean) {
-    const now = initAudioContext().currentTime;
-    createChime([muted ? 820 : 520], now, 0.1);
-    createChime([muted ? 520 : 820], now + 0.08, 0.12, muted);
+    const ctx = initAudioContext();
+    if (muted) return playMuteSound(ctx);
+
+    const now = ctx.currentTime;
+    createChime([520], now, 0.1);
+    createChime([820], now + 0.08, 0.12);
   }
 
   return {
