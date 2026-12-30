@@ -2,14 +2,12 @@ appId: com.surf4fun.desktop
 productName: Surf 4 Fun
 directories:
   output: release
-files:
-  - dist/**/*
-  - ui/**/*
-  - assets/**/*
-  - "!node_modules/koffi/{doc,src,vendor}/**/*"
 publish: null
+# An exclusion-only platform matcher would also copy sources and old installers.
 mac:
   files:
+    - "{dist,ui,assets}/**/*"
+    - "!node_modules/koffi/{doc,src,vendor}/**/*"
     - "!node_modules/koffi/build/koffi/!(darwin_${arch})/**/*"
   target: dmg
   icon: assets/icon.png
@@ -25,6 +23,8 @@ dmg:
   artifactName: Surf4Fun-mac-${arch}.dmg
 win:
   files:
+    - "{dist,ui,assets}/**/*"
+    - "!node_modules/koffi/{doc,src,vendor}/**/*"
     - "!node_modules/koffi/build/koffi/!(win32_${arch})/**/*"
   icon: assets/icon.png
   target:
