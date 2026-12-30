@@ -6,6 +6,8 @@ export interface RoomStatus {
 
 export interface DesktopSettings {
   shortcut: string
+  pushToTalk: boolean
+  talkShortcut: string
   closeToTray: boolean
   overlayEnabled: boolean
   overlayMode: 'always' | 'muted' | 'temporary'
@@ -30,6 +32,7 @@ export interface DesktopInfo {
   defaultShortcut: string
   shortcutRegistered: boolean
   shortcutPaused?: boolean
+  inputAccess?: 'global' | 'permission' | 'local'
   error?: string
 }
 
@@ -38,6 +41,8 @@ export interface DesktopAPI {
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopInfo>
   reportRoom(status: RoomStatus): void
   setShortcutTest?(enabled: boolean): void
+  onShortcutState?(callback: (held: boolean) => void): () => void
+  requestInputAccess?(): Promise<DesktopInfo>
   onMicShortcut(callback: (source: 'shortcut' | 'tray') => void): () => void
   onInfo(callback: (info: DesktopInfo) => void): () => void
   onOpenSettings(callback: () => void): () => void

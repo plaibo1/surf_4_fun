@@ -10,9 +10,10 @@ import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
 import NoiseModePicker from '@/components/NoiseModePicker.vue'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
+import RoomMicMode from '@/components/desktop/RoomMicMode.vue'
 import AboutAppButton from '@/components/download/AboutAppButton.vue'
 import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
-import { useDesktop } from '@/composables/useDesktop'
+import { keyLabel, useDesktop } from '@/composables/useDesktop'
 import { Ear, Square, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
@@ -30,6 +31,15 @@ const emit = defineEmits<{ leave: [] }>()
 
 const { toggleFavorite, isFavorite } = useFavorites()
 const desktop = useDesktop()
+// Fail closed until the desktop settings arrive, including on a direct room link.
+const pushToTalk = computed(() => !!desktop && (!desktop.info.value || !!desktop.info.value.settings.pushToTalk))
+const micModeInfo = computed(() => desktop?.api.onShortcutState ? desktop.info.value : undefined)
+const talkShortcut = computed(() => {
+  const info = micModeInfo.value
+  if (!info) return ''
+  return info.settings.talkShortcut.split('+').map(key => keyLabel(key, info.platform === 'darwin')).join(' + ')
+})
+const localTalkOnly = computed(() => micModeInfo.value?.inputAccess === 'permission' || micModeInfo.value?.inputAccess === 'local')
 
 const {
   myId,
@@ -41,6 +51,7 @@ const {
   roomId,
   setVolume,
   isMuted,
+  manualMute,
   isTotalMuted,
   isVideoEnabled,
   currentFacingMode,
@@ -51,6 +62,7 @@ const {
   join,
   leave,
   toggleMute,
+  setTalking,
   toggleTotalMute,
   toggleVideo,
   switchCamera,
@@ -79,7 +91,7 @@ const {
   rpsState,
   sendRPSAction,
   resetAllGames,
-} = useVoiceRoom({ stopOnDisconnect: !!desktop })
+} = useVoiceRoom({ stopOnDisconnect: !!desktop, pushToTalk })
 
 function showRoomError(title: string, description: string, duration: number) {
   return toast.custom(markRaw(RoomToast), {
@@ -116,13 +128,17 @@ const shortcutState = computed(() => {
   return isMuted.value ? 'muted' : 'live'
 })
 
-desktop?.bindRoom(isConnected, shortcutState, onMicShortcut)
+desktop?.bindRoom(isConnected, shortcutState, onMicShortcut, held => setTalking(held, micVolume(held)))
+
+function micVolume(live: boolean) {
+  const settings = desktop?.info.value?.settings
+  const sound = live ? settings?.unmuteSound : settings?.muteSound
+  return sound === false ? 0 : (settings?.soundVolume ?? 100) / 100
+}
 
 function onMicShortcut() {
   if (shortcutState.value === 'muted' || shortcutState.value === 'live') {
-    const settings = desktop?.info.value?.settings
-    const sound = isMuted.value ? settings?.unmuteSound : settings?.muteSound
-    toggleMute('shortcut', sound === false ? 0 : (settings?.soundVolume ?? 100) / 100)
+    toggleMute('shortcut', micVolume(isMuted.value))
   }
 }
 
@@ -197,7 +213,7 @@ function handleKeyDown(event: KeyboardEvent) {
 
   if (isInput || event.ctrlKey || event.metaKey || event.isComposing) {
     recentKeys = []
-    if (isInput || event.isComposing) return
+    return
   } else if (event.code === 'Escape' && diagnosticsOpen.value) {
     diagnosticsOpen.value = false
     recentKeys = []
@@ -212,12 +228,7 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 
   if (event.code === 'KeyM' || event.key.toLowerCase() === 'm') {
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault()
-      toggleTotalMute()
-    } else {
-      toggleMute()
-    }
+    toggleMute()
   }
 }
 
@@ -416,7 +427,7 @@ onUnmounted(() => {
       <!-- Моя карточка -->
       <Card class="border-primary/30 bg-primary/5 shadow-lg shadow-primary/5 relative overflow-hidden rounded-3xl">
         <CardContent class="p-3 sm:p-4 flex flex-col items-center justify-between gap-4 sm:gap-6 relative z-10">
-          <div class="flex items-center gap-4 sm:gap-6 w-full">
+          <div class="@container flex items-center gap-4 sm:gap-6 w-full">
             <div class="relative group">
               <div
                 class="w-12 h-12 sm:w-16 sm:h-16 rounded-3xl sm:rounded-3xl flex items-center justify-center text-xl sm:text-2xl font-black shrink-0 transition-all duration-75 shadow-2xl overflow-hidden"
@@ -445,6 +456,13 @@ onUnmounted(() => {
               <p class="text-[11px] sm:text-sm font-medium flex items-center gap-1.5 mt-0.5">
                 <span v-if="!hasMicrophone" class="text-muted-foreground">Нет звука</span>
                 <span v-else-if="checking" class="text-sky-400">Проверка</span>
+                <button v-else-if="pushToTalk && talkShortcut && isMuted && !isTotalMuted" type="button" aria-haspopup="dialog"
+                  class="cursor-pointer rounded text-left text-blue-300 hover:underline focus-visible:outline-blue-300"
+                  :title="localTalkOnly ? 'Клавиша работает только в окне Surf 4 Fun. Настроить работу в фоне' : 'Настроить клавишу Push-to-talk'"
+                  @click="desktop?.openSettings()">
+                  Удерживайте <strong>{{ talkShortcut }}</strong>
+                  <TriangleAlert v-if="localTalkOnly" class="inline size-3.5 text-amber-300" aria-label="Только в окне приложения" />
+                </button>
                 <span v-else-if="isMuted" class="text-destructive flex items-center gap-1.5">
                   <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-destructive"></span>
                   Мут
@@ -458,6 +476,12 @@ onUnmounted(() => {
 
             <div
               class="flex items-center gap-1 sm:gap-2 bg-background/80 backdrop-blur-sm p-1 sm:p-2 rounded-[24px] sm:rounded-[24px] border border-primary/10 shadow-inner">
+              <template v-if="micModeInfo">
+                <RoomMicMode :enabled="micModeInfo.settings.pushToTalk" :shortcut="talkShortcut"
+                  :manual-mute="manualMute" :deafened="isTotalMuted" :live="shortcutState === 'live'"
+                  @error="showRoomError('Не удалось сменить режим микрофона', $event, 5000)" />
+                <span aria-hidden="true" class="h-5 w-px bg-white/10" />
+              </template>
               <Button :variant="isTotalMuted ? 'destructive' : 'ghost'" @click="toggleTotalMute" size="icon"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 group relative overflow-hidden"
                 title="Тотальный мут" aria-label="Тотальный мут">
@@ -467,7 +491,14 @@ onUnmounted(() => {
                 </div>
                 <Headphones v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking || !hasMicrophone" size="icon"
+              <span v-if="pushToTalk" role="img" title="В режиме удержания обычный мут недоступен"
+                :aria-label="shortcutState === 'live' ? 'Push-to-talk, вас слышно' : 'Push-to-talk, микрофон выключен'"
+                class="grid size-9 place-items-center rounded-[16px] transition-colors sm:size-11"
+                :class="shortcutState === 'live' ? 'bg-green-500/15 text-green-400' : 'bg-white/5 text-zinc-400'">
+                <Mic v-if="shortcutState === 'live'" aria-hidden="true" class="size-4 sm:size-5" />
+                <MicOff v-else aria-hidden="true" class="size-4 sm:size-5" />
+              </span>
+              <Button v-else :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking || !hasMicrophone" size="icon"
                 :data-s4f-mic="shortcutState" @s4f-toggle-mic="onMicShortcut"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                 title="Микрофон" aria-label="Включить/выключить микрофон">

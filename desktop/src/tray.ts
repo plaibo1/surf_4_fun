@@ -25,10 +25,10 @@ export function createTray(actions: {
   const tray = new Tray(icon('waiting'))
   if (process.platform !== 'darwin') tray.on('click', actions.show)
 
-  function update(room: RoomStatus, overlayEnabled: boolean) {
+  function update(room: RoomStatus, overlayEnabled: boolean, pushToTalk: boolean) {
     const { state, connected } = room
     const status = connected ? labels[state] : 'Вне комнаты'
-    const canMute = connected && (state === 'live' || state === 'muted')
+    const canMute = !pushToTalk && connected && (state === 'live' || state === 'muted')
     tray.setImage(icon(state))
     tray.setToolTip('Surf 4 Fun — ' + status)
     tray.setContextMenu(Menu.buildFromTemplate([

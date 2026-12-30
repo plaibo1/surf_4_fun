@@ -87,17 +87,16 @@ async function capture(mode: NoiseMode, signal: AbortSignal, current?: MediaStre
 }
 
 export function useMicrophone(
-  isMuted: Ref<boolean>,
+  isMuted: Readonly<Ref<boolean>>,
   replaceAudio: (track: MediaStreamTrack) => Promise<void>,
   onInputLost: () => void,
+  muteForSafety: () => void,
 ) {
   const supportsStandard = !!navigator.mediaDevices?.getSupportedConstraints().noiseSuppression
   const defaultMode = supportsStandard ? 'standard' : 'off'
   const saved = localStorage.getItem('noiseSuppressionMode')
   const noiseMode = ref<NoiseMode>(saved === 'off' || isFilter(saved) ? saved : defaultMode)
-  const { checking, checkLevel, checkError, listenTo, toggleCheck, stopCheck } = useMicCheck(() => {
-    isMuted.value = true
-  })
+  const { checking, checkLevel, checkError, listenTo, toggleCheck, stopCheck } = useMicCheck(muteForSafety)
   const noisePending = ref(false)
   const noiseNotice = ref('')
   let active: Microphone | undefined
@@ -108,7 +107,7 @@ export function useMicrophone(
   function watchDevice(mic: Microphone) {
     function ended() {
       if (mic !== active) return
-      isMuted.value = true
+      muteForSafety()
       stopMicrophone()
       onInputLost()
       noiseNotice.value = 'Микрофон отключён. Подключите устройство и войдите в комнату заново.'

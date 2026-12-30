@@ -15,6 +15,8 @@ if (process.isMainFrame && location.origin === origin) {
     saveSettings: patch => ipcRenderer.invoke('desktop:save', patch),
     reportRoom: status => ipcRenderer.send('desktop:room', status),
     setShortcutTest: enabled => ipcRenderer.send('desktop:shortcut-test', enabled),
+    onShortcutState: callback => subscribe('desktop:shortcut-state', callback),
+    requestInputAccess: () => ipcRenderer.invoke('desktop:input-access'),
     onMicShortcut: callback => subscribe('desktop:mic', callback),
     onInfo: callback => subscribe<DesktopInfo>('desktop:info', callback),
     onOpenSettings: callback => subscribe('desktop:settings', callback),

@@ -1,12 +1,15 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import type { Rectangle } from 'electron'
 import type { DesktopSettings, RoomStatus } from '../../src/desktop-contract'
+import { defaultTalkShortcut, isSupportedShortcut } from './accelerators'
 import { validShortcut } from './shortcuts'
 
 export const overlayStyles: DesktopSettings['overlayStyle'][] = ['icon', 'plain', 'label']
 
 export const defaults: DesktopSettings = {
   shortcut: process.platform === 'darwin' ? 'Command+Shift+1' : 'Control+Shift+1',
+  pushToTalk: false,
+  talkShortcut: defaultTalkShortcut,
   closeToTray: true,
   overlayEnabled: true,
   overlayMode: 'always',
@@ -29,6 +32,8 @@ const range = (min: number, max: number): Validator => value =>
   typeof value === 'number' && value >= min && value <= max
 const fields: Record<keyof DesktopSettings, Validator> = {
   shortcut: validShortcut,
+  pushToTalk: bool,
+  talkShortcut: value => isSupportedShortcut(value, process.platform === 'darwin', true),
   closeToTray: bool,
   overlayEnabled: bool,
   overlayMode: oneOf('always', 'temporary', 'muted'),
@@ -64,8 +69,8 @@ export function readPreferences(file: string): Preferences {
   try {
     if (existsSync(file)) {
       const { settings, bounds } = JSON.parse(readFileSync(file, 'utf8'))
-      // 0.1.0 allowed a function key with no modifier. Keep all other preferences.
-      if (typeof settings?.shortcut === 'string' && /^F([1-9]|1\d|2[0-4])$/.test(settings.shortcut)) {
+      // Preserve other preferences from 0.1.0 if a physical F-key is unavailable on Mac.
+      if (process.platform === 'darwin' && /^F2[1-4]$/.test(settings?.shortcut)) {
         settings.shortcut = defaults.shortcut
       }
       const validBounds = bounds && [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger)

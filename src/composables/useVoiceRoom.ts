@@ -1,4 +1,4 @@
-import { ref, shallowRef, computed, onUnmounted, watch } from "vue";
+import { ref, shallowRef, computed, onUnmounted, watch, type Ref } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
@@ -33,7 +33,10 @@ export interface Participant {
 
 export type { ChatMessage };
 
-export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
+export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false) }: {
+  stopOnDisconnect?: boolean;
+  pushToTalk?: Ref<boolean>;
+} = {}) {
   const { saveVolume, getVolume: getStorageVolume } = useVolumeStorage();
   const { playJoinSound, playLeaveSound, playMicSound, initAudioContext } = useSoundEffects();
   const socket = shallowRef<ReturnType<typeof io> | null>(null);
@@ -43,7 +46,9 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
   const roomId = ref("");
   const userName = ref("");
   const isTotalMuted = ref(localStorage.getItem("isTotalMuted") === "true");
-  const isMuted = ref(isTotalMuted.value || localStorage.getItem("isMuted") === "true");
+  const manualMute = ref(localStorage.getItem("isMuted") === "true");
+  const talking = ref(false);
+  const isMuted = computed(() => isTotalMuted.value || (pushToTalk.value ? !talking.value : manualMute.value));
   const isVideoEnabled = ref(false);
   const isScreenSharing = ref(false);
   const currentFacingMode = ref<"user" | "environment">("user");
@@ -123,6 +128,9 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
     if (myId.value) stopTrackingSpeaking(myId.value);
     // getAudioTracks() still lists ended tracks. Keep any active video streams.
     if (myStream.value) myStream.value = new MediaStream(myStream.value.getVideoTracks());
+  }, () => {
+    talking.value = false;
+    manualMute.value = true;
   });
 
   const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length);
@@ -131,7 +139,9 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
   watch(isTotalMuted, () => {
     for (const id of participants.value.keys()) setRemoteStreamVolume(id, getVolume(id));
   });
-  watch([isMuted, isTotalMuted], ([muted, totalMuted]) => {
+  // A held key never changes the user's normal microphone preference.
+  watch(pushToTalk, () => { talking.value = false; }, { flush: "sync" });
+  watch([manualMute, isTotalMuted], ([muted, totalMuted]) => {
     try {
       localStorage.setItem("isMuted", String(muted));
       localStorage.setItem("isTotalMuted", String(totalMuted));
@@ -700,10 +710,17 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
     clearAudioAnalyzerState();
   }
 
+  function setTalking(held: boolean, soundVolume: number) {
+    if (!pushToTalk.value || talking.value === held) return;
+    if (held && (!isConnected.value || !hasMicrophone.value || checking.value || isTotalMuted.value)) return;
+    talking.value = held;
+    playMicSound(!held, soundVolume);
+  }
+
   function toggleMute(source?: 'shortcut', soundVolume = 1) {
-    if (checking.value || !hasMicrophone.value) return;
-    isMuted.value = !isMuted.value;
-    if (!isMuted.value) isTotalMuted.value = false;
+    if (pushToTalk.value || checking.value || !hasMicrophone.value) return;
+    manualMute.value = !isMuted.value;
+    if (!manualMute.value) isTotalMuted.value = false;
     if (source === 'shortcut') playMicSound(isMuted.value, soundVolume);
   }
 
@@ -711,7 +728,8 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
     isTotalMuted.value = !isTotalMuted.value;
 
     // Синхронизируем состояние микрофона с тотальным мутом
-    isMuted.value = isTotalMuted.value || !hasMicrophone.value;
+    talking.value = false;
+    if (!pushToTalk.value) manualMute.value = isTotalMuted.value || !hasMicrophone.value;
 
     if (isTotalMuted.value) stopCheck();
   }
@@ -891,6 +909,7 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
     roomId,
     userName,
     isMuted: roomMuted,
+    manualMute,
     checking,
     checkLevel,
     checkError,
@@ -922,6 +941,7 @@ export function useVoiceRoom({ stopOnDisconnect = false } = {}) {
     cameraTrack,
     screenTrack,
     toggleMute,
+    setTalking,
     toggleTotalMute,
     toggleVideo,
     switchCamera,

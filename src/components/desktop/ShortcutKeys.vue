@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
-import { accelerator, useDesktop } from '@/composables/useDesktop'
+import { accelerator, keyLabel, useDesktop } from '@/composables/useDesktop'
 
 const props = defineProps<{ shortcut: string, mac: boolean, recording: boolean }>()
 const { api } = useDesktop()!
-const macLabels: Record<string, string> = { Control: '⌃', Command: '⌘', Alt: '⌥', Shift: '⇧' }
 const modifiers = shallowRef<string[]>([])
 const heldKey = ref('')
 const flash = ref(false)
@@ -13,8 +12,7 @@ let timer: number | undefined
 const keys = computed(() => props.recording ? modifiers.value : props.shortcut.split('+'))
 
 function label(key: string) {
-  if (props.mac) return macLabels[key] ?? key
-  return key === 'Control' ? 'Ctrl' : key
+  return keyLabel(key, props.mac)
 }
 
 function highlight(event: KeyboardEvent) {
@@ -38,6 +36,10 @@ onScopeDispose(api.onMicShortcut(source => {
   timer = window.setTimeout(() => { flash.value = false }, 180)
 }))
 
+if (api.onShortcutState) {
+  onScopeDispose(api.onShortcutState(held => { flash.value = held && !props.recording }))
+}
+
 function reset() {
   window.clearTimeout(timer)
   flash.value = false
@@ -60,7 +62,7 @@ onScopeDispose(() => {
 
 <template>
   <div class="flex min-h-[50px] items-center gap-1.5 select-none" aria-live="polite">
-    <span v-if="!keys.length" class="text-sm font-medium text-blue-300">Нажмите сочетание…</span>
+    <span v-if="!keys.length" class="text-sm font-medium text-blue-300">Нажмите клавишу…</span>
     <span v-else class="sr-only">{{ keys.join(' + ') }}</span>
     <template v-for="(key, index) in keys" :key="key">
       <span v-if="index" class="text-sm text-zinc-500" aria-hidden="true">+</span>

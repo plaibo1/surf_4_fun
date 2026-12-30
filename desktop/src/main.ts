@@ -1,12 +1,14 @@
-import { app, type BrowserWindow, dialog, globalShortcut, Menu, screen, shell } from 'electron'
+import { app, type BrowserWindow, dialog, globalShortcut, Menu, powerMonitor, screen, shell } from 'electron'
 import { isIPv4 } from 'node:net'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { DesktopInfo, DesktopSettings, RoomStatus } from '../../src/desktop-contract'
+import { usesKeyMonitor } from './accelerators'
 import { createOverlay } from './overlay'
 import { installPermissions } from './permissions'
 import { defaults, overlayStyles, readPreferences, savePreferences, validPatch, validStatus } from './settings'
 import { createShortcut } from './shortcuts'
+import { createKeyMonitor } from './keyMonitor'
 import { createTray } from './tray'
 import { checkUpdates } from './updates'
 import { createMainWindow } from './window'
@@ -103,6 +105,7 @@ function start() {
     if (!contents.isDestroyed() && contents.mainFrame.origin === origin) contents.send(channel, value)
   }
   const shortcut = createShortcut(globalShortcut, () => send('desktop:mic', 'shortcut'))
+  const keyMonitor = createKeyMonitor(held => send('desktop:shortcut-state', held))
   const overlay = createOverlay(patch => { save(patch) })
   const tray = createTray({
     show,
@@ -112,21 +115,43 @@ function start() {
     updates: () => { void checkUpdates(true) },
   })
 
+  function monitoredBinding() {
+    if (settings.pushToTalk) return settings.talkShortcut
+    return usesKeyMonitor(settings.shortcut) ? settings.shortcut : undefined
+  }
+
   function info(error?: string): DesktopInfo {
+    const inputAccess = monitoredBinding() ? keyMonitor.access : undefined
     return {
-      settings, overlayStyles, defaultShortcut: defaults.shortcut, shortcutRegistered: shortcut.registered,
+      settings, overlayStyles, defaultShortcut: defaults.shortcut, inputAccess,
+      shortcutRegistered: inputAccess ? inputAccess === 'global' : shortcut.registered,
       shortcutPaused: shortcut.paused, version: app.getVersion(), platform: process.platform, error,
       displays: screen.getAllDisplays().map(({ id, label }, i) => ({ id, label: label || 'Монитор ' + (i + 1) })),
     }
   }
 
   function refresh() {
-    tray.update(room, settings.overlayEnabled)
+    tray.update(room, settings.overlayEnabled, settings.pushToTalk)
     overlay.update(settings, room)
+  }
+
+  function canTalk(status: RoomStatus) {
+    return status.connected && (status.state === 'live' || status.state === 'muted')
   }
 
   function syncShortcut() {
     if (!clientReady || quitting) return
+    const binding = monitoredBinding()
+    if (binding) {
+      shortcut.release()
+      const previous = keyMonitor.access
+      // Toggle in the focused window on keydown, without polling or auto-repeat.
+      const monitor = canTalk(room) && (settings.pushToTalk || !window.isFocused())
+      keyMonitor.sync(binding, testingShortcut || monitor)
+      if (previous !== keyMonitor.access) send('desktop:info', info())
+      return
+    }
+    keyMonitor.stop()
     const { registered, paused } = shortcut
     shortcut.sync(settings.shortcut, {
       connected: room.connected, focused: window.isFocused(), testing: testingShortcut,
@@ -139,7 +164,7 @@ function start() {
     const next = { ...settings, ...patch }
     const commit = () => savePreferences(file, { settings: next, bounds: window.getNormalBounds() })
     try {
-      if (patch.shortcut !== undefined) {
+      if (patch.shortcut !== undefined && !usesKeyMonitor(next.shortcut, next.pushToTalk)) {
         if (!shortcut.change(next.shortcut, commit)) return info('Сочетание занято или недоступно. Выберите другое.')
       } else {
         commit()
@@ -149,7 +174,7 @@ function start() {
       return info('Не удалось сохранить настройки.')
     }
     settings = next
-    if (patch.shortcut !== undefined) syncShortcut()
+    if (patch.shortcut !== undefined || patch.talkShortcut !== undefined || patch.pushToTalk !== undefined) syncShortcut()
     refresh()
     const result = info()
     send('desktop:info', result)
@@ -166,7 +191,7 @@ function start() {
   ipc.handle('desktop:save', (event, patch) => trusted(event) ? save(patch) : null)
   ipc.on('desktop:room', (event, status: unknown) => {
     if (!trusted(event) || !validStatus(status)) return
-    const changed = room.connected !== status.connected
+    const changed = room.connected !== status.connected || (monitoredBinding() && canTalk(room) !== canTalk(status))
     room = status.connected ? { connected: true, state: status.state } : disconnected
     if (changed) syncShortcut()
     refresh()
@@ -176,6 +201,17 @@ function start() {
     testingShortcut = enabled
     syncShortcut()
   })
+  ipc.handle('desktop:input-access', event => {
+    if (!trusted(event)) return null
+    const binding = monitoredBinding()
+    if (!binding || !window.isFocused()) return info()
+    keyMonitor.sync(binding, testingShortcut || (settings.pushToTalk && canTalk(room)), true)
+    return info()
+  })
+  powerMonitor.on('suspend', keyMonitor.stop)
+  powerMonitor.on('lock-screen', keyMonitor.stop)
+  powerMonitor.on('resume', syncShortcut)
+  powerMonitor.on('unlock-screen', syncShortcut)
   window.on('focus', syncShortcut)
   window.on('blur', syncShortcut)
   ipc.on('desktop:preview', event => { if (trusted(event)) overlay.preview() })
@@ -186,6 +222,7 @@ function start() {
     clientReady = false
     testingShortcut = false
     shortcut.release()
+    keyMonitor.stop()
     room = disconnected
     refresh()
   }
@@ -228,13 +265,14 @@ function start() {
     }
   })
   app.on('will-quit', () => {
+    keyMonitor.stop()
     globalShortcut.unregisterAll()
     overlay.destroy()
     tray.destroy()
   })
   app.on('window-all-closed', () => app.quit())
 
-  // Avoid the default macOS "Minimize" binding overriding the room's Command+M.
+  // Avoid the default macOS "Minimize" binding overriding a custom Command+M binding.
   Menu.setApplicationMenu(process.platform === 'darwin'
     ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
     : null)

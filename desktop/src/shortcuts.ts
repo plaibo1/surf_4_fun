@@ -1,5 +1,5 @@
 import type { GlobalShortcut } from 'electron'
-import { isSupportedShortcut, isTypingShortcut } from './accelerators'
+import { isSupportedShortcut, isTypingShortcut, usesKeyMonitor } from './accelerators'
 
 export function validShortcut(value: unknown, mac = process.platform === 'darwin'): value is string {
   return isSupportedShortcut(value, mac)
@@ -43,7 +43,7 @@ export function createShortcut(registry: Pick<GlobalShortcut, 'register' | 'unre
         return true
       }
       // Reserve the new combination before giving up a working one.
-      if (!validShortcut(next)) return false
+      if (!validShortcut(next) || usesKeyMonitor(next)) return false
       try {
         if (!registry.register(next, pressed)) return false
       } catch {

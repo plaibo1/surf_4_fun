@@ -3,20 +3,122 @@ const assert = require('node:assert/strict')
 const { mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { join } = require('node:path')
+const { trackChord } = require('../dist/keyMonitor')
+const { isSupportedShortcut, mouseShortcut, shortcutKey, usesKeyMonitor } = require('../dist/accelerators')
 const { createShortcut, validShortcut } = require('../dist/shortcuts')
 const { defaults, readPreferences, validPatch, validStatus } = require('../dist/settings')
 
-test('desktop requires a modifier and a key, reserving the room deafen shortcut', () => {
+test('toggle mode accepts single keys, mouse buttons and combinations including the former deafen shortcut', () => {
   for (const mac of [true, false]) {
-    for (const key of ['Shift+V', 'Shift+M', 'Shift+1', 'Control+K', 'Alt+J', 'Shift+F9', 'Control+Shift+7', 'Control+F24']) {
+    for (const key of ['[', ']', 'Control+[', 'Shift+]', 'Space', 'Mouse5', 'M', 'V', '1', 'F1', 'F9', 'Control+M', 'Shift+V', 'Shift+M', 'Shift+1', 'Control+K', 'Alt+J', 'Shift+F9', 'Control+Shift+7', 'Control+F24']) {
       assert.ok(validShortcut(key, mac), key)
     }
-    for (const key of ['M', 'V', '1', 'F1', 'F9', 'F24', 'Shift', 'Control+Shift', 'Control+M', 'Command+M',
+    for (const key of ['Shift', 'Control+Shift', 'Mouse1', 'Mouse2', 'Mouse6', 'Escape', 'F0', 'F25', '[[', '[]',
       'Alt+Alt+J', 'Shift+F0', 'Shift+F25', 'Control+', 'Alt+X+Y', null]) {
       assert.equal(validShortcut(key, mac), false, key)
     }
+    assert.equal(validShortcut('F24', mac), !mac)
+    assert.equal(validShortcut('Command+M', mac), mac)
     assert.equal(validShortcut('Command+X', mac), mac)
     assert.equal(validShortcut('Command+Shift+1', mac), mac)
+  }
+})
+
+test('brackets match the physical key on press and release regardless of layout', () => {
+  for (const [code, key] of [['BracketLeft', '['], ['BracketRight', ']']]) {
+    assert.equal(shortcutKey(code), key)
+    assert.ok(validPatch({ shortcut: key, talkShortcut: key }))
+    assert.ok(usesKeyMonitor(key))
+    assert.ok(usesKeyMonitor('Control+' + key))
+    let down = false
+    const events = []
+    const poll = trackChord(key, name => name === key && down, held => events.push(held))
+    for (const pressed of [true, true, true, false, true, false]) {
+      down = pressed
+      poll()
+    }
+    assert.deepEqual(events, [true, false, true, false])
+  }
+  assert.equal(usesKeyMonitor('Control+M'), false)
+  assert.equal(usesKeyMonitor('Control+M', true), true)
+})
+
+test('push-to-talk has a separate binding that can be a single key', () => {
+  for (const mac of [true, false]) {
+    for (const key of ['Mouse3', 'Mouse4', 'Mouse5', 'V', 'M', '0', 'F9', 'F20', 'Space', 'Alt+Space', 'Shift+V', 'Control+M']) {
+      assert.ok(isSupportedShortcut(key, mac, true), key)
+    }
+    for (const key of ['Mouse1', 'Mouse2', 'Mouse6', 'Shift+Mouse4', 'Shift', 'Escape', '', 'Ctrl+X', 'Alt+Alt+V', 'F25', 'A+B', null]) {
+      assert.equal(isSupportedShortcut(key, mac, true), false, key)
+    }
+    assert.equal(isSupportedShortcut('Command+M', mac, true), mac)
+    assert.equal(isSupportedShortcut('F24', mac, true), !mac)
+  }
+  assert.equal(defaults.pushToTalk, false)
+  assert.ok(validPatch({ pushToTalk: true, talkShortcut: 'V' }))
+  assert.ok(validPatch({ pushToTalk: true, shortcut: 'V' }))
+  assert.equal(validPatch({ pushToTalk: 1 }), false)
+  assert.equal(validPatch({ talkShortcut: 'F0' }), false)
+})
+
+test('push-to-talk ignores repeats and pre-held keys, and stops on either release', () => {
+  const keys = new Set(['M', 'Control'])
+  const events = []
+  const poll = trackChord('Control+M', key => keys.has(key), held => events.push(held))
+  poll()
+  keys.delete('M')
+  poll()
+  keys.add('M')
+  poll()
+  poll()
+  keys.delete('Control')
+  poll()
+  keys.add('Control')
+  poll()
+  assert.deepEqual(events, [true, false])
+  keys.delete('M')
+  poll()
+  keys.add('M')
+  poll()
+  keys.delete('M')
+  poll()
+  assert.deepEqual(events, [true, false, true, false])
+})
+
+test('a bare talk key cannot be activated by an unrelated shortcut', () => {
+  const keys = new Set()
+  const events = []
+  const poll = trackChord('V', key => keys.has(key), held => events.push(held))
+  keys.add('Control').add('V')
+  poll()
+  keys.delete('Control')
+  poll()
+  keys.clear()
+  poll()
+  keys.add('V')
+  poll()
+  poll()
+  keys.clear()
+  poll()
+  assert.deepEqual(events, [true, false])
+})
+
+test('side buttons work while holding game modifiers without checking the keyboard', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(mouseShortcut), [undefined, 'Mouse3', undefined, 'Mouse4', 'Mouse5'])
+  for (const button of ['Mouse3', 'Mouse4', 'Mouse5']) {
+    assert.ok(validShortcut(button))
+    const events = []
+    let down = false
+    const poll = trackChord(button, key => {
+      assert.equal(key, button)
+      return down
+    }, held => events.push(held))
+    down = true
+    poll()
+    poll()
+    down = false
+    poll()
+    assert.deepEqual(events, [true, false])
   }
 })
 
@@ -104,21 +206,32 @@ test('printable Shift shortcuts are global only for background calls or an expli
   }
 })
 
-test('loading 0.1.0 preferences replaces a lone function key without losing custom settings', t => {
+test('loading preferences retains single keys without losing custom settings', t => {
   const directory = mkdtempSync(join(tmpdir(), 'surf4fun-settings-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const file = join(directory, 'prefs.json')
   const bounds = { x: 42, y: 12, width: 900, height: 600 }
   const settings = { overlayEnabled: false, soundVolume: 27, overlayPosition: 'top-left' }
-  for (const shortcut of ['F1', 'F9', 'F24', 'Alt+F9', 'Control+Shift+7']) {
+  for (const shortcut of ['[', ']', 'V', 'Mouse5', 'F1', 'F9', 'F20', 'F24', 'Alt+F9', 'Control+Shift+7']) {
     writeFileSync(file, JSON.stringify({ bounds, settings: { ...settings, shortcut } }))
     assert.deepEqual(readPreferences(file), {
       bounds,
-      settings: { ...defaults, ...settings, shortcut: shortcut.startsWith('F') ? defaults.shortcut : shortcut },
+      settings: { ...defaults, ...settings, shortcut: shortcut === 'F24' && process.platform === 'darwin' ? defaults.shortcut : shortcut },
     })
   }
-  assert.equal(validPatch({ shortcut: 'F9' }), false)
+  assert.ok(validPatch({ shortcut: 'F9' }))
   assert.ok(validPatch({ shortcut: 'Shift+V' }))
+})
+
+test('loading push-to-talk retains the independent toggle and hold bindings', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'surf4fun-talk-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true }))
+  const file = join(directory, 'prefs.json')
+  for (const talkShortcut of ['F9', 'Mouse5', 'V']) {
+    const settings = { shortcut: 'Control+M', pushToTalk: true, talkShortcut }
+    writeFileSync(file, JSON.stringify({ settings }))
+    assert.deepEqual(readPreferences(file).settings, { ...defaults, ...settings })
+  }
 })
 
 test('invalid data cannot pass the desktop settings and room boundary', () => {

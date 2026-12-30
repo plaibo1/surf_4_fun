@@ -13,8 +13,8 @@ export default defineConfig({
   optimizeDeps: { include: ['@shiguredo/rnnoise-wasm'] },
   server: {
     host: true,
-    // Packaging writes HTML files here. A full Vite reload would drop active calls.
-    watch: { ignored: [path.resolve(__dirname, 'desktop').replaceAll('\\', '/') + '/**'] },
+    // Ignore packaging output, but keep the shared shortcut definitions in desktop/src live.
+    watch: { ignored: [path.resolve(__dirname, 'desktop/release').replaceAll('\\', '/') + '/**'] },
     proxy: {
       '/socket.io': {
         target: 'http://localhost:8000',

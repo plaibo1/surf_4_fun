@@ -6,8 +6,11 @@ files:
   - dist/**/*
   - ui/**/*
   - assets/**/*
+  - "!node_modules/koffi/{doc,src,vendor}/**/*"
 publish: null
 mac:
+  files:
+    - "!node_modules/koffi/build/koffi/!(darwin_${arch})/**/*"
   target: dmg
   icon: assets/icon.png
   category: public.app-category.social-networking
@@ -21,6 +24,8 @@ mac:
 dmg:
   artifactName: Surf4Fun-mac-${arch}.dmg
 win:
+  files:
+    - "!node_modules/koffi/build/koffi/!(win32_${arch})/**/*"
   icon: assets/icon.png
   target:
     - target: nsis
