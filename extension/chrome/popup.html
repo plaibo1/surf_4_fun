@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Микрофон · Surf 4 Fun</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <main>
+    <section class="guide" aria-labelledby="heading">
+      <h1 id="heading">Проверка <em>хоткея</em></h1>
+      <p>Оставьте эту страницу открытой. Перейдите в другое приложение, нажмите сочетание и вернитесь сюда.</p>
+      <output id="received" role="status">Ждём команду от Chrome</output>
+      <p class="notice">Если вы в комнате, проверка переключит микрофон.</p>
+      <h2>Как переназначить клавиши</h2>
+      <ol>
+        <li>Нажмите «Изменить». Найдите строку <b>«Микрофон Surf 4 Fun — вкл. / выкл.»</b>.</li>
+        <li>Выберите «В Chrome» и нажмите на карандаш. Введите новое сочетание.</li>
+        <li>После ввода выберите <b>«Глобально»</b>. Если Chrome не передаёт команду, попробуйте свободное сочетание.</li>
+      </ol>
+    </section>
+    <section class="panel" aria-label="Управление микрофоном">
+      <header>
+        <img src="icons/48.png" width="30" height="30" alt="">
+        <strong>Surf 4 Fun</strong>
+        <a id="open" target="_blank" rel="noopener">На сайт <svg viewBox="0 0 24 24" class="ArrowUpRight" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
+      </header>
+      <div class="visual">
+        <div class="wave" aria-hidden="true"></div>
+        <button type="button" id="mic" aria-label="Микрофон" disabled>
+          <svg viewBox="0 0 24 24" class="Mic" aria-hidden="true"><path d="M12 19v3"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><rect x="9" y="2" width="6" height="13" rx="3"></rect></svg>
+          <svg viewBox="0 0 24 24" class="MicOff" aria-hidden="true"><path d="M12 19v3"></path><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path><path d="M16.95 16.95A7 7 0 0 1 5 12v-2"></path><path d="M18.89 13.23A7 7 0 0 0 19 12v-2"></path><path d="m2 2 20 20"></path><path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path></svg>
+          <svg viewBox="0 0 24 24" class="HeadphoneOff" aria-hidden="true"><path d="M21 14h-1.343"></path><path d="M9.128 3.47A9 9 0 0 1 21 12v3.343"></path><path d="m2 2 20 20"></path><path d="M20.414 20.414A2 2 0 0 1 19 21h-1a2 2 0 0 1-2-2v-3"></path><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 2.636-6.364"></path></svg>
+        </button>
+        <div class="wave" aria-hidden="true"></div>
+      </div>
+      <div class="status" role="status">
+        <h2 id="status">Проверяем подключение…</h2>
+        <p id="detail"></p>
+      </div>
+      <section class="binding" aria-label="Горячая клавиша">
+        <div class="label">
+          <h3>Горячая клавиша</h3>
+          <button type="button" id="settings"><svg viewBox="0 0 24 24" class="Pencil" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg> Изменить</button>
+        </div>
+        <button type="button" id="keys" aria-label="Переключить микрофон" aria-describedby="hint"></button>
+        <p id="hint" role="status"></p>
+      </section>
+      <footer>
+        <button type="button" id="help"><svg viewBox="0 0 24 24" class="CircleHelp" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg> Проверка хоткея</button>
+        <a id="privacy" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="ShieldCheck" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg> Конфиденциальность</a>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

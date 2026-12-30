@@ -32,7 +32,7 @@ export type { ChatMessage };
 
 export function useVoiceRoom() {
   const { saveVolume, getVolume: getStorageVolume } = useVolumeStorage();
-  const { playJoinSound, playLeaveSound, initAudioContext } = useSoundEffects();
+  const { playJoinSound, playLeaveSound, playMicSound, initAudioContext } = useSoundEffects();
   const socket = ref<any | null>(null);
   const myId = ref<string | null>(null);
   const myStream = ref<MediaStream | null>(null);
@@ -664,10 +664,11 @@ export function useVoiceRoom() {
     clearAudioAnalyzerState();
   }
 
-  function toggleMute() {
+  function toggleMute(source?: 'shortcut') {
     if (checking.value) return;
     isMuted.value = !isMuted.value;
     if (!isMuted.value) isTotalMuted.value = false;
+    if (source === 'shortcut') playMicSound(isMuted.value);
   }
 
   function toggleTotalMute() {

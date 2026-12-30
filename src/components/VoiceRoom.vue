@@ -24,6 +24,7 @@ const { toggleFavorite, isFavorite } = useFavorites()
 
 const {
   myId,
+  isConnected,
   participants,
   roomId,
   setVolume,
@@ -69,6 +70,20 @@ const {
 } = useVoiceRoom()
 
 const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length)
+
+// Keep the marker while joining so the extension never falls back to legacy controls.
+const shortcutState = computed(() => {
+  if (!isConnected.value || !hasMicrophone.value) return 'waiting'
+  if (checking.value) return 'checking'
+  if (isTotalMuted.value) return 'deafened'
+  return isMuted.value ? 'muted' : 'live'
+})
+
+function onMicShortcut() {
+  if (shortcutState.value === 'muted' || shortcutState.value === 'live') {
+    toggleMute('shortcut')
+  }
+}
 
 const isSharedPlayerVisible = ref(false)
 const isGamesVisible = ref(false)
@@ -129,6 +144,7 @@ function onLeave() {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
+  if (event.repeat || event.defaultPrevented || event.shiftKey || event.altKey) return
   const activeElement = document.activeElement
   const isInput = activeElement instanceof HTMLInputElement ||
     activeElement instanceof HTMLTextAreaElement ||
@@ -377,7 +393,8 @@ onUnmounted(() => {
                 </div>
                 <Headphones v-else class="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
-              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute" :disabled="checking" size="icon"
+              <Button :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking" size="icon"
+                :data-s4f-mic="shortcutState" @s4f-toggle-mic="onMicShortcut"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                 title="Микрофон" aria-label="Включить/выключить микрофон">
                 <MicOff v-if="isMuted" class="h-4 w-4 sm:h-5 sm:w-5" />

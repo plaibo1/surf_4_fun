@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Surf 4 Fun — горячая клавиша микрофона",
+  "short_name": "Surf 4 Fun",
+  "description": "Включайте и выключайте микрофон в голосовой комнате Surf 4 Fun, оставаясь в игре или в другом приложении.",
+  "version": "1.1.0",
+  "homepage_url": "https://jamalvoice.mooo.com/",
+  "minimum_chrome_version": "102",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Микрофон Surf 4 Fun",
+    "default_popup": "popup.html"
+  },
+  "options_page": "popup.html",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "host_permissions": ["https://jamalvoice.mooo.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://jamalvoice.mooo.com/*"],
+      "js": ["room.js"]
+    }
+  ],
+  "commands": {
+    "toggle-microphone": {
+      "suggested_key": { "default": "Ctrl+Shift+1" },
+      "description": "Микрофон Surf 4 Fun — вкл. / выкл.",
+      "global": true
+    }
+  }
+}

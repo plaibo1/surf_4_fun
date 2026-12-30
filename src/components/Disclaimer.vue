@@ -6,5 +6,8 @@
     <p>
       Мы не собираем, не обрабатываем и не храним ваши персональные данные, историю звонков или переписку. Используя данный сервис, вы полностью берете на себя ответственность за любые совершаемые действия.
     </p>
+    <a class="w-fit text-muted-foreground underline underline-offset-2 hover:text-foreground" href="/extension-privacy.html">
+      Конфиденциальность расширения для Chrome
+    </a>
   </div>
 </template>

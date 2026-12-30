@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="blue" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#3388ff"/>
+      <stop offset=".52" stop-color="#115aef"/>
+      <stop offset="1" stop-color="#0732c6"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="96" height="96" rx="25" fill="url(#blue)"/>
+  <!-- Lucide Mic, with a solid capsule for small toolbars. See ../chrome/icons/LICENSE.txt. -->
+  <g transform="translate(28 28) scale(3)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round">
+    <path d="M12 19v3"/>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+    <rect x="9" y="2" width="6" height="13" rx="3" stroke-width="1.5" fill="#fff"/>
+  </g>
+</svg>

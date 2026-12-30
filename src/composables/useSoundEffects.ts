@@ -86,9 +86,16 @@ export function useSoundEffects() {
     createChime([523.25, 392.00], now, 0.5, true);
   }
 
+  function playMicSound(muted: boolean) {
+    const now = initAudioContext().currentTime;
+    createChime([muted ? 820 : 520], now, 0.1);
+    createChime([muted ? 520 : 820], now + 0.08, 0.12, muted);
+  }
+
   return {
     playJoinSound,
     playLeaveSound,
+    playMicSound,
     initAudioContext
   };
 }
