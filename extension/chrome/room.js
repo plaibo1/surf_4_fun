@@ -59,12 +59,11 @@ async function syncBinding() {
 syncBinding()
 window.addEventListener('focus', syncBinding)
 window.addEventListener('keydown', event => {
-  if (!event.isTrusted || event.isComposing || !chrome.runtime.id || !binding?.match) return
-  if (event.code !== binding.match.code ||
+  if (!event.isTrusted || !chrome.runtime.id || !binding?.match) return
+  const mic = microphone()
+  if (!mic || event.isComposing || event.code !== binding.match.code ||
       !Object.entries(binding.match).every(([key, value]) => event[key] === value)) return
 
-  const mic = microphone()
-  if (!mic) return
   // The old room also handles modified M as a local shortcut.
   event.preventDefault()
   event.stopImmediatePropagation()

@@ -71,6 +71,6 @@ Use desktop Chrome on Windows or macOS with a microphone. No login, payment or s
 
 1. Open https://jamalvoice.mooo.com/ in a fresh tab. Enter a nickname and a unique room name. Click “Войти в комнату” and allow the site to use the microphone.
 2. Click the mic in the popup to toggle it, then click a displayed key to toggle it back. Click “Изменить” to open chrome://extensions/shortcuts. For “Микрофон Surf 4 Fun — вкл. / выкл.”, choose “In Chrome”, click the pencil, press a free combination, leave the field and select “Global”. “Activate the extension” only opens the popup.
-3. Keep the room and extension options page open. Focus another desktop app and press the shortcut once. Check “Проверка хоткея” in options. Confirm the room changed between “Мут” (muted) and “Вас слышно” (live).
+3. Reopen the popup and click “Проверка хоткея”. Keep the options tab and the room open. Focus another desktop app and press the shortcut once. Check the command timestamp in the options tab. Confirm the room changed between “Мут” (muted) and “Вас слышно” (live).
 4. Click “Проверить микрофон” in the room. The shortcut must leave the check active and the room muted. Stop the check and leave.
 ```
