@@ -1,3 +1,5 @@
+import type { MicSound, TalkSound } from '../desktop/src/talkSounds'
+
 export type MicState = 'waiting' | 'checking' | 'deafened' | 'muted' | 'live'
 export interface RoomStatus {
   connected: boolean
@@ -20,7 +22,12 @@ export interface DesktopSettings {
   overlayOpacity: number
   muteSound: boolean
   unmuteSound: boolean
+  muteSoundStyle: Exclude<MicSound, 'off'>
+  unmuteSoundStyle: Exclude<MicSound, 'off'>
   soundVolume: number
+  talkPressSound: TalkSound
+  talkReleaseSound: TalkSound
+  talkSoundVolume: number
 }
 
 export interface DesktopInfo {

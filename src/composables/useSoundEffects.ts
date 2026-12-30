@@ -1,7 +1,9 @@
-import { ref } from 'vue';
+import { onScopeDispose, shallowRef } from 'vue';
+import { talkSounds, type MicSound } from '../../desktop/src/talkSounds';
 
 export function useSoundEffects() {
-  const audioContext = ref<AudioContext | null>(null);
+  const audioContext = shallowRef<AudioContext | null>(null);
+  onScopeDispose(() => { void audioContext.value?.close(); });
 
   function initAudioContext() {
     if (!audioContext.value) {
@@ -112,14 +114,35 @@ export function useSoundEffects() {
     }
   }
 
-  function playMicSound(muted: boolean, volume = 1) {
-    if (volume <= 0) return;
+  function playMicSound(live: boolean, sound: MicSound, volume: number) {
+    if (sound === 'off' || volume <= 0) return;
     const ctx = initAudioContext();
-    if (muted) return playMuteSound(ctx, volume);
+    if (sound === 'classic') {
+      if (!live) return playMuteSound(ctx, volume);
+      const now = ctx.currentTime;
+      createChime([520], now, 0.1, false, volume);
+      createChime([820], now + 0.08, 0.12, false, volume);
+      return;
+    }
 
-    const now = ctx.currentTime;
-    createChime([520], now, 0.1, false, volume);
-    createChime([820], now + 0.08, 0.12, false, volume);
+    const preset = talkSounds[sound];
+    const [from, to] = live ? preset.press : preset.release;
+    const start = ctx.currentTime;
+    const end = start + preset.duration;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = preset.wave;
+    osc.frequency.setValueAtTime(from, start);
+    osc.frequency.exponentialRampToValueAtTime(to, start + preset.duration * 0.45);
+    // Keep the attack and tail inside the cue, even for the 32 ms click.
+    gain.gain.setValueAtTime(0, start);
+    gain.gain.linearRampToValueAtTime(preset.peak * volume, start + 0.002);
+    gain.gain.exponentialRampToValueAtTime(preset.peak * volume * 0.6, start + preset.duration * 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.00001, end - 0.002);
+    gain.gain.linearRampToValueAtTime(0, end);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(end);
   }
 
   return {

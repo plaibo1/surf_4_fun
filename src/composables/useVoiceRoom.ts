@@ -2,6 +2,7 @@ import { ref, shallowRef, computed, onUnmounted, watch, type Ref } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
+import type { MicSound, TalkSound } from "../../desktop/src/talkSounds";
 import { useChat, type ChatMessage } from "./useChat";
 import { useSharedPlayer } from "./useSharedPlayer";
 import { useMicrophone } from "./useMicrophone";
@@ -710,18 +711,18 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     clearAudioAnalyzerState();
   }
 
-  function setTalking(held: boolean, soundVolume: number) {
+  function setTalking(held: boolean, sound: TalkSound, volume: number) {
     if (!pushToTalk.value || talking.value === held) return;
     if (held && (!isConnected.value || !hasMicrophone.value || checking.value || isTotalMuted.value)) return;
     talking.value = held;
-    playMicSound(!held, soundVolume);
+    playMicSound(held, sound, volume);
   }
 
-  function toggleMute(source?: 'shortcut', soundVolume = 1) {
+  function toggleMute(sound: MicSound = 'off', volume = 1) {
     if (pushToTalk.value || checking.value || !hasMicrophone.value) return;
     manualMute.value = !isMuted.value;
     if (!manualMute.value) isTotalMuted.value = false;
-    if (source === 'shortcut') playMicSound(isMuted.value, soundVolume);
+    playMicSound(!isMuted.value, sound, volume);
   }
 
   function toggleTotalMute() {

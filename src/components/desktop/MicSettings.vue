@@ -6,7 +6,7 @@ import { accelerator, useDesktop } from '@/composables/useDesktop'
 import { defaultTalkShortcut, isSupportedShortcut, isTypingShortcut, mouseShortcut, mouseShortcuts, usesKeyMonitor } from '../../../desktop/src/accelerators'
 import Button from '@/components/ui/button/Button.vue'
 import DesktopSwitch from './DesktopSwitch.vue'
-import DesktopRange from './DesktopRange.vue'
+import MicSounds from './MicSounds.vue'
 import ShortcutKeys from './ShortcutKeys.vue'
 
 const props = defineProps<{ info: DesktopInfo }>()
@@ -189,15 +189,6 @@ onUnmounted(() => {
       </p>
     </section>
 
-    <section class="space-y-2 border-t border-white/10 pt-5">
-      <h3 class="font-semibold">Звуки переключения</h3>
-      <p class="text-xs leading-5 text-zinc-400">
-        <template v-if="pushToTalk">При нажатии и отпускании клавиши.</template>
-        <template v-else>Для глобальной горячей клавиши и {{ mac ? 'строки меню' : 'трея' }}.</template>
-      </p>
-      <DesktopSwitch label="При включении микрофона" :checked="settings.unmuteSound" @change="save({ unmuteSound: $event })" />
-      <DesktopSwitch label="При выключении микрофона" :checked="settings.muteSound" @change="save({ muteSound: $event })" />
-      <DesktopRange label="Громкость" unit="%" :value="settings.soundVolume" :min="0" :max="100" @change="save({ soundVolume: $event })" />
-    </section>
+    <MicSounds :settings="settings" />
   </div>
 </template>

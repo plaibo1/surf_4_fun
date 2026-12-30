@@ -2,6 +2,7 @@ node_modules
 desktop/**
 !desktop/src/accelerators.ts
 !desktop/src/releases.ts
+!desktop/src/talkSounds.ts
 !desktop/ui/indicator.css
 dist
 .git

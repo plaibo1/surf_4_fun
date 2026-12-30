@@ -128,7 +128,13 @@ const shortcutState = computed(() => {
   return isMuted.value ? 'muted' : 'live'
 })
 
-desktop?.bindRoom(isConnected, shortcutState, onMicShortcut, held => setTalking(held, micVolume(held)))
+desktop?.bindRoom(isConnected, shortcutState, onMicShortcut, held => {
+  const settings = desktop.info.value?.settings
+  const sound = held ? settings?.talkPressSound : settings?.talkReleaseSound
+  // Older desktop builds only expose the shared mute volume and switches.
+  const volume = settings?.talkSoundVolume
+  setTalking(held, sound ?? 'drop', volume === undefined ? micVolume(held) : volume / 100)
+})
 
 function micVolume(live: boolean) {
   const settings = desktop?.info.value?.settings
@@ -138,8 +144,15 @@ function micVolume(live: boolean) {
 
 function onMicShortcut() {
   if (shortcutState.value === 'muted' || shortcutState.value === 'live') {
-    toggleMute('shortcut', micVolume(isMuted.value))
+    toggleRoomMic(true)
   }
+}
+
+function toggleRoomMic(shortcut = false) {
+  const settings = desktop?.info.value?.settings
+  const style = isMuted.value ? settings?.unmuteSoundStyle : settings?.muteSoundStyle
+  // Keep the browser and older desktop builds silent on a button click.
+  toggleMute(style ?? (shortcut ? 'classic' : 'off'), micVolume(isMuted.value))
 }
 
 const isSharedPlayerVisible = ref(false)
@@ -228,7 +241,7 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 
   if (event.code === 'KeyM' || event.key.toLowerCase() === 'm') {
-    toggleMute()
+    toggleRoomMic()
   }
 }
 
@@ -498,7 +511,7 @@ onUnmounted(() => {
                 <Mic v-if="shortcutState === 'live'" aria-hidden="true" class="size-4 sm:size-5" />
                 <MicOff v-else aria-hidden="true" class="size-4 sm:size-5" />
               </span>
-              <Button v-else :variant="isMuted ? 'destructive' : 'default'" @click="toggleMute()" :disabled="checking || !hasMicrophone" size="icon"
+              <Button v-else :variant="isMuted ? 'destructive' : 'default'" @click="toggleRoomMic()" :disabled="checking || !hasMicrophone" size="icon"
                 :data-s4f-mic="shortcutState" @s4f-toggle-mic="onMicShortcut"
                 class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
                 title="Микрофон" aria-label="Включить/выключить микрофон">

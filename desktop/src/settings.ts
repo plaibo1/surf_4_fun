@@ -3,6 +3,7 @@ import type { Rectangle } from 'electron'
 import type { DesktopSettings, RoomStatus } from '../../src/desktop-contract'
 import { defaultTalkShortcut, isSupportedShortcut } from './accelerators'
 import { validShortcut } from './shortcuts'
+import { initialTalkSounds, talkSounds } from './talkSounds'
 
 export const overlayStyles: DesktopSettings['overlayStyle'][] = ['icon', 'plain', 'label']
 
@@ -22,7 +23,10 @@ export const defaults: DesktopSettings = {
   overlayOpacity: 80,
   muteSound: true,
   unmuteSound: true,
+  muteSoundStyle: 'classic',
+  unmuteSoundStyle: 'classic',
   soundVolume: 100,
+  ...initialTalkSounds(),
 }
 
 type Validator = (v: unknown) => boolean
@@ -30,6 +34,8 @@ const bool: Validator = value => typeof value === 'boolean'
 const oneOf = (...values: string[]): Validator => value => typeof value === 'string' && values.includes(value)
 const range = (min: number, max: number): Validator => value =>
   typeof value === 'number' && value >= min && value <= max
+const validTalkSound = oneOf('off', ...Object.keys(talkSounds))
+const validMicSoundStyle = oneOf('classic', ...Object.keys(talkSounds))
 const fields: Record<keyof DesktopSettings, Validator> = {
   shortcut: validShortcut,
   pushToTalk: bool,
@@ -46,7 +52,12 @@ const fields: Record<keyof DesktopSettings, Validator> = {
   overlayOpacity: range(20, 100),
   muteSound: bool,
   unmuteSound: bool,
+  muteSoundStyle: validMicSoundStyle,
+  unmuteSoundStyle: validMicSoundStyle,
   soundVolume: range(0, 100),
+  talkPressSound: validTalkSound,
+  talkReleaseSound: validTalkSound,
+  talkSoundVolume: range(0, 100),
 }
 
 export function validPatch(value: unknown): value is Partial<DesktopSettings> {
@@ -76,7 +87,7 @@ export function readPreferences(file: string): Preferences {
       const validBounds = bounds && [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger)
         && bounds.width >= 460 && bounds.height >= 480 && bounds.width <= 32000 && bounds.height <= 32000
       return {
-        settings: validPatch(settings) ? { ...defaults, ...settings } : { ...defaults },
+        settings: validPatch(settings) ? { ...defaults, ...initialTalkSounds(settings), ...settings } : { ...defaults },
         bounds: validBounds ? bounds : undefined,
       }
     }

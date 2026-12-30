@@ -216,7 +216,7 @@ test('loading preferences retains single keys without losing custom settings', t
     writeFileSync(file, JSON.stringify({ bounds, settings: { ...settings, shortcut } }))
     assert.deepEqual(readPreferences(file), {
       bounds,
-      settings: { ...defaults, ...settings, shortcut: shortcut === 'F24' && process.platform === 'darwin' ? defaults.shortcut : shortcut },
+      settings: { ...defaults, ...settings, talkSoundVolume: 27, shortcut: shortcut === 'F24' && process.platform === 'darwin' ? defaults.shortcut : shortcut },
     })
   }
   assert.ok(validPatch({ shortcut: 'F9' }))
