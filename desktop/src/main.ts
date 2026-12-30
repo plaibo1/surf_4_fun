@@ -10,7 +10,7 @@ import { defaults, overlayStyles, readPreferences, savePreferences, validPatch, 
 import { createShortcut } from './shortcuts'
 import { createKeyMonitor } from './keyMonitor'
 import { createTray } from './tray'
-import { checkUpdates } from './updates'
+import { createUpdates } from './updates'
 import { createMainWindow } from './window'
 
 const local = !app.isPackaged && process.argv.includes('--local')
@@ -88,7 +88,7 @@ function start() {
     x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)),
     y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)),
   }
-  const { window, contents } = createMainWindow({
+  const { window, contents, setUpdate } = createMainWindow({
     ...position, width, height, minWidth: 460, minHeight: 480,
     title: 'Surf 4 Fun', backgroundColor: '#0a0a0a', show: false,
     icon: join(__dirname, '../assets/icon.png'),
@@ -97,7 +97,8 @@ function start() {
       additionalArguments: ['--surf-origin=' + origin],
       contextIsolation: true, sandbox: true, nodeIntegration: false,
     },
-  })
+  }, () => updates.restart())
+  const updates = createUpdates(state => setUpdate?.(state, room.connected), () => room.connected)
   const ipc = contents.ipc
   const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
     !contents.isDestroyed() && event.senderFrame === contents.mainFrame && contents.mainFrame.origin === origin
@@ -112,7 +113,7 @@ function start() {
     toggleMic: () => send('desktop:mic', 'tray'),
     toggleOverlay: () => { save({ overlayEnabled: !settings.overlayEnabled }) },
     settings: () => { show(); send('desktop:settings') },
-    updates: () => { void checkUpdates(true) },
+    updates: () => { void updates.check(true) },
   })
 
   function monitoredBinding() {
@@ -131,6 +132,7 @@ function start() {
   }
 
   function refresh() {
+    if (updates.state?.phase === 'ready') setUpdate?.(updates.state, room.connected)
     tray.update(room, settings.overlayEnabled, settings.pushToTalk)
     overlay.update(settings, room)
   }
@@ -216,7 +218,7 @@ function start() {
   window.on('blur', syncShortcut)
   ipc.on('desktop:preview', event => { if (trusted(event)) overlay.preview() })
   ipc.on('desktop:move', event => { if (trusted(event)) overlay.move() })
-  ipc.on('desktop:updates', event => { if (trusted(event)) void checkUpdates(true) })
+  ipc.on('desktop:updates', event => { if (trusted(event)) void updates.check(true) })
 
   const resetRoom = () => {
     clientReady = false
@@ -279,7 +281,7 @@ function start() {
   installPermissions(window, contents, origin)
   refresh()
   openSite(window, contents)
-  if (app.isPackaged) void checkUpdates(false)
+  if (app.isPackaged) void updates.check(false)
 }
 
 if (local) app.setPath('userData', join(app.getPath('appData'), 'Surf 4 Fun Dev'))

@@ -22,6 +22,10 @@ mac:
 dmg:
   artifactName: Surf4Fun-mac-${arch}.dmg
 win:
+  publish:
+    provider: generic
+    url: https://github.com/plaibo1/surf_4_fun/releases/latest/download/
+    useMultipleRangeRequest: false
   files:
     - "{dist,ui,assets}/**/*"
     - "!node_modules/koffi/{doc,src,vendor}/**/*"
@@ -31,4 +35,7 @@ win:
     - target: nsis
       arch: [x64]
 nsis:
+  oneClick: true
+  installerHeaderIcon: build/jamalik.ico
+  installerIcon: build/jamalik.ico
   artifactName: Surf4Fun-win-${arch}.exe

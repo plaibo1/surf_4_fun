@@ -2,7 +2,7 @@
   "name": "surf-4-fun-desktop",
   "productName": "Surf 4 Fun",
   "description": "Голосовые комнаты Surf 4 Fun",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "main": "dist/main.js",
   "scripts": {
@@ -16,9 +16,11 @@
     "@types/node": "^24.10.1",
     "electron": "45.8.3",
     "electron-builder": "26.18.1",
+    "js-yaml": "4.3.3",
     "typescript": "~5.9.3"
   },
   "dependencies": {
+    "electron-updater": "6.8.12",
     "koffi": "2.16.4"
   }
 }

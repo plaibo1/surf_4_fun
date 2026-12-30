@@ -1,7 +1,8 @@
 import { app, BrowserWindow, nativeTheme, WebContentsView } from 'electron'
 import { join } from 'node:path'
+import type { UpdateState } from './windowsUpdates'
 
-export function createMainWindow(options: Electron.BrowserWindowConstructorOptions) {
+export function createMainWindow(options: Electron.BrowserWindowConstructorOptions, restart: () => void) {
   if (process.platform === 'darwin') nativeTheme.themeSource = 'dark'
   const preview = !app.isPackaged && process.argv.includes('--local') && process.argv.includes('--preview-windows-frame')
   if (process.platform !== 'win32' && !preview) {
@@ -18,6 +19,7 @@ export function createMainWindow(options: Electron.BrowserWindowConstructorOptio
   const site = new WebContentsView({ webPreferences: options.webPreferences })
   const contents = site.webContents
   site.setBackgroundColor('#0a0a0a')
+  site.setVisible(false)
   window.contentView.addChildView(site)
   window.once('closed', () => { if (!contents.isDestroyed()) contents.close() })
 
@@ -33,17 +35,47 @@ export function createMainWindow(options: Electron.BrowserWindowConstructorOptio
   contents.on('leave-html-full-screen', () => { videoFullscreen = false; layout() })
   layout()
 
+  // The local frame paints immediately. Never hold the site behind a GitHub request.
+  let state: UpdateState = { phase: 'idle' }
+  let connected = false
+  let siteReady = false
+  let introFinished = false
+  let revealed = false
+  function reveal() {
+    if (revealed || !siteReady || !introFinished || window.isDestroyed()) return
+    revealed = true
+    site.setVisible(true)
+    if (window.isFocused()) contents.focus()
+    frame.send('frame:started')
+  }
+  contents.once('dom-ready', () => { siteReady = true; reveal() })
+  frame.once('dom-ready', () => {
+    setTimeout(() => { introFinished = true; reveal() }, 1350)
+  })
+
+  function setUpdate(next: UpdateState, inRoom: boolean) {
+    if (frame.isDestroyed()) return
+    state = next
+    connected = inRoom
+    frame.send('frame:update', state, connected)
+  }
+
   function sync() {
     frame.send('frame:maximized', window.isMaximized())
   }
   window.on('maximize', sync)
   window.on('unmaximize', sync)
-  frame.on('did-finish-load', sync)
+  frame.on('did-finish-load', () => {
+    sync()
+    setUpdate(state, connected)
+    if (revealed) frame.send('frame:started')
+  })
   frame.setWindowOpenHandler(() => ({ action: 'deny' }))
   frame.on('will-navigate', event => event.preventDefault())
   frame.ipc.on('frame:action', (event, action: unknown) => {
     if (event.senderFrame !== frame.mainFrame || window.isDestroyed()) return
     if (action === 'close') window.close()
+    if (action === 'restart') restart()
     if (action === 'minimize') window.minimize()
     if (action === 'maximize') {
       if (window.isMaximized()) window.unmaximize()
@@ -52,5 +84,5 @@ export function createMainWindow(options: Electron.BrowserWindowConstructorOptio
     }
   })
   void window.loadFile(join(__dirname, '../ui/frame.html'))
-  return { window, contents }
+  return { window, contents, setUpdate }
 }

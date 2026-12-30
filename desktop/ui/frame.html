@@ -2,8 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'">
   <title>Surf 4 Fun</title>
+  <link rel="stylesheet" href="startup.css">
   <style>
     body { margin: 0; background: #0a0a0a; color: #b6baca; font: 600 12px system-ui, sans-serif }
     header {
@@ -17,7 +18,7 @@
       user-select: none;
       app-region: drag;
     }
-    img { width: 16px; height: 16px; margin-right: 7px; border-radius: 4px; -webkit-user-drag: none }
+    header img { width: 16px; height: 16px; margin-right: 7px; border-radius: 4px; -webkit-user-drag: none }
     nav { display: flex; margin-left: auto; gap: 2px; app-region: no-drag }
     button {
       display: grid;
@@ -34,7 +35,14 @@
     #close:hover { background: #d93d52 }
     button:active { filter: brightness(.8) }
     button:focus-visible { outline: 2px solid #79a8ff; outline-offset: -2px }
-    button::before { content: ''; width: 14px; height: 14px; background: currentColor; mask: var(--icon) center / contain no-repeat }
+    nav button::before { content: ''; width: 14px; height: 14px; background: currentColor; mask: var(--icon) center / contain no-repeat }
+    [hidden] { display: none }
+    #update { margin-left: auto; font-size: 11px; font-variant-numeric: tabular-nums; color: #b7caff }
+    #restart { margin-left: auto; width: auto; padding: 0 10px; font: inherit; font-size: 11px; color: #11132c;
+      background: #ffcf46; app-region: no-drag }
+    #restart:hover { background: #ffe083 }
+    #restart:disabled { background: #262f47; color: #c1d2ff; cursor: default }
+    #restart:not([hidden]) + nav, #update:not([hidden]) ~ nav { margin-left: 12px }
     #minimize { --icon: url('../assets/minus.svg') }
     #maximize { --icon: url('../assets/square.svg') }
     #maximize.restore { --icon: url('../assets/copy.svg') }
@@ -48,11 +56,27 @@
   <header>
     <img alt="" src="../assets/icon.png">
     Surf 4 Fun
+    <span id="update" role="status" hidden></span>
+    <button id="restart" hidden>Перезапустить и обновить</button>
     <nav aria-label="Окно">
       <button id="minimize" title="Свернуть" aria-label="Свернуть"></button>
       <button id="maximize" title="Развернуть" aria-label="Развернуть"></button>
       <button id="close" title="Закрыть" aria-label="Закрыть"></button>
     </nav>
   </header>
+  <main>
+    <div class="scene">
+      <div class="surfer">
+        <div class="board"></div>
+        <img src="../assets/jamalik.svg" alt="Джамалик">
+      </div>
+      <i class="spark"></i><i class="spark"></i><i class="spark"></i>
+    </div>
+    <h1>Surf <em>4</em> Fun</h1>
+    <div class="status" role="status">
+      <span class="voice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span id="message">Джамалик выходит на связь…</span>
+    </div>
+  </main>
 </body>
 </html>

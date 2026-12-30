@@ -12,10 +12,14 @@ export const installerNames = {
 export type DownloadTarget = keyof typeof installerNames
 
 // Never pass a URL provided by a release author to shell.openExternal.
-export function installerUrl(target: DownloadTarget, version?: string) {
+export function releaseDownloadUrl(version?: string) {
   if (version !== undefined && !stableVersion.test(version)) throw new Error('Invalid release version')
   const path = version === undefined ? 'latest/download' : `download/desktop-v${version}`
-  return `${releasesUrl}/${path}/${installerNames[target]}`
+  return `${releasesUrl}/${path}/`
+}
+
+export function installerUrl(target: DownloadTarget, version?: string) {
+  return releaseDownloadUrl(version) + installerNames[target]
 }
 
 export async function latestDesktopVersion(signal: AbortSignal): Promise<string | null> {

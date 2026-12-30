@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Джамалик в наушниках</title>
+  <defs>
+    <linearGradient id="face" x2="0.25" y2="1">
+      <stop stop-color="#fff"/><stop offset=".78" stop-color="#edf3ff"/><stop offset="1" stop-color="#bdccff"/>
+    </linearGradient>
+    <linearGradient id="cap" x2=".4" y2="1">
+      <stop stop-color="#97dfff"/><stop offset=".48" stop-color="#528aff"/><stop offset="1" stop-color="#4247c3"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#10132e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M37 139C25-15 225-19 220 140" fill="none" stroke-width="24"/>
+    <path d="M37 139C25-15 225-19 220 140" fill="none" stroke="url(#cap)" stroke-width="13"/>
+    <path d="M35 173C43 122 49 81 72 66C94 52 166 48 183 63C200 77 219 147 222 177C226 217 201 231 130 233C53 235 25 218 35 173Z" fill="#9caff7"/>
+    <path d="M36 164C45 114 49 78 72 63C96 48 162 47 181 59C198 70 214 133 219 164C228 203 205 219 131 221C55 223 27 208 36 164Z" fill="url(#face)"/>
+    <path d="M69 94C76 73 91 70 115 68" fill="none" stroke="#fff" stroke-width="9"/>
+    <g fill="#11132c" stroke="none">
+      <ellipse cx="92" cy="135" rx="10" ry="17"/>
+      <ellipse cx="164" cy="132" rx="10" ry="17"/>
+      <ellipse cx="79" cy="161" rx="13" ry="6" fill="#598aff"/>
+      <ellipse cx="178" cy="157" rx="13" ry="6" fill="#598aff"/>
+    </g>
+    <path d="M112 154Q128 172 144 153" fill="none" stroke-width="7"/>
+    <g fill="url(#cap)">
+      <rect x="11" y="115" width="40" height="74" rx="18" transform="rotate(8 31 152)"/>
+      <rect x="205" y="109" width="40" height="74" rx="18" transform="rotate(-10 225 146)"/>
+    </g>
+    <path d="M25 131L22 151M221 123L224 141" fill="none" stroke="#c1eeff" stroke-width="5"/>
+    <path d="M223 177Q221 204 171 201" fill="none" stroke-width="8"/>
+    <rect x="143" y="191" width="35" height="19" rx="9" fill="#ffcf46"/>
+  </g>
+</svg>
