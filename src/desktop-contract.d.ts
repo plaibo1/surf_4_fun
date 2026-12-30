@@ -29,6 +29,7 @@ export interface DesktopInfo {
   platform: string
   defaultShortcut: string
   shortcutRegistered: boolean
+  shortcutPaused?: boolean
   error?: string
 }
 
@@ -36,6 +37,7 @@ export interface DesktopAPI {
   getInfo(): Promise<DesktopInfo>
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopInfo>
   reportRoom(status: RoomStatus): void
+  setShortcutTest?(enabled: boolean): void
   onMicShortcut(callback: (source: 'shortcut' | 'tray') => void): () => void
   onInfo(callback: (info: DesktopInfo) => void): () => void
   onOpenSettings(callback: () => void): () => void

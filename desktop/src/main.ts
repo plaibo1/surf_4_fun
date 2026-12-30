@@ -76,6 +76,8 @@ function start() {
   const { settings: initial, bounds } = readPreferences(file)
   let settings = initial
   let room = disconnected
+  let clientReady = false
+  let testingShortcut = false
   // A monitor saved last session may no longer be plugged in.
   const area = (bounds ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay()).workArea
   const width = Math.min(bounds?.width ?? 1200, area.width)
@@ -113,7 +115,7 @@ function start() {
   function info(error?: string): DesktopInfo {
     return {
       settings, overlayStyles, defaultShortcut: defaults.shortcut, shortcutRegistered: shortcut.registered,
-      version: app.getVersion(), platform: process.platform, error,
+      shortcutPaused: shortcut.paused, version: app.getVersion(), platform: process.platform, error,
       displays: screen.getAllDisplays().map(({ id, label }, i) => ({ id, label: label || 'Монитор ' + (i + 1) })),
     }
   }
@@ -121,6 +123,15 @@ function start() {
   function refresh() {
     tray.update(room, settings.overlayEnabled)
     overlay.update(settings, room)
+  }
+
+  function syncShortcut() {
+    if (!clientReady || quitting) return
+    const { registered, paused } = shortcut
+    shortcut.sync(settings.shortcut, {
+      connected: room.connected, focused: window.isFocused(), testing: testingShortcut,
+    })
+    if (paused !== shortcut.paused || registered !== shortcut.registered) send('desktop:info', info())
   }
 
   function save(patch: Partial<DesktopSettings>) {
@@ -138,6 +149,7 @@ function start() {
       return info('Не удалось сохранить настройки.')
     }
     settings = next
+    if (patch.shortcut !== undefined) syncShortcut()
     refresh()
     const result = info()
     send('desktop:info', result)
@@ -147,20 +159,32 @@ function start() {
   // Don't reserve a system shortcut for an offline page or an older web client.
   ipc.handle('desktop:info', event => {
     if (!trusted(event)) return null
-    if (!shortcut.registered) shortcut.change(settings.shortcut)
+    clientReady = true
+    syncShortcut()
     return info()
   })
   ipc.handle('desktop:save', (event, patch) => trusted(event) ? save(patch) : null)
   ipc.on('desktop:room', (event, status: unknown) => {
     if (!trusted(event) || !validStatus(status)) return
+    const changed = room.connected !== status.connected
     room = status.connected ? { connected: true, state: status.state } : disconnected
+    if (changed) syncShortcut()
     refresh()
   })
+  ipc.on('desktop:shortcut-test', (event, enabled: unknown) => {
+    if (!trusted(event) || typeof enabled !== 'boolean') return
+    testingShortcut = enabled
+    syncShortcut()
+  })
+  window.on('focus', syncShortcut)
+  window.on('blur', syncShortcut)
   ipc.on('desktop:preview', event => { if (trusted(event)) overlay.preview() })
   ipc.on('desktop:move', event => { if (trusted(event)) overlay.move() })
   ipc.on('desktop:updates', event => { if (trusted(event)) void checkUpdates(true) })
 
   const resetRoom = () => {
+    clientReady = false
+    testingShortcut = false
     shortcut.release()
     room = disconnected
     refresh()

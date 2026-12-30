@@ -51,6 +51,20 @@ function createDesktop(api: DesktopAPI) {
     }
   }
 
+  watch(shortcutMode, (mode, _, onCleanup) => {
+    if (mode !== 'testing') return
+    api.setShortcutTest?.(true)
+    // Outside a room, don't keep a printable key reserved indefinitely.
+    // Inside a room a delayed test press should never unmute the user.
+    const timer = window.setTimeout(() => {
+      if (!toggleMic) shortcutMode.value = 'idle'
+    }, 20000)
+    onCleanup(() => {
+      window.clearTimeout(timer)
+      api.setShortcutTest?.(false)
+    })
+  })
+
   // A test is a real OS shortcut, even before joining a room. It must not unmute anyone.
   onScopeDispose(api.onMicShortcut(source => {
     if (source === 'shortcut') {
@@ -76,9 +90,13 @@ function createDesktop(api: DesktopAPI) {
     toggleMic = shortcut
     // A key delivered directly to the focused app must never confirm the OS test.
     function onKey(event: KeyboardEvent) {
+      const current = info.value
       if (!event.isTrusted || event.isComposing || event.defaultPrevented || open.value ||
-        !info.value?.shortcutRegistered || !connected.value ||
-        info.value.settings.shortcut !== accelerator(event)) return
+        !current || (!current.shortcutRegistered && !current.shortcutPaused) || !connected.value ||
+        current.settings.shortcut !== accelerator(event)) return
+      const target = event.target
+      if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ||
+        (target instanceof HTMLElement && target.isContentEditable)) return
       event.preventDefault()
       if (!event.repeat) pressShortcut()
     }

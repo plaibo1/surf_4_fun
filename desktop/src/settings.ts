@@ -64,6 +64,10 @@ export function readPreferences(file: string): Preferences {
   try {
     if (existsSync(file)) {
       const { settings, bounds } = JSON.parse(readFileSync(file, 'utf8'))
+      // 0.1.0 allowed a function key with no modifier. Keep all other preferences.
+      if (typeof settings?.shortcut === 'string' && /^F([1-9]|1\d|2[0-4])$/.test(settings.shortcut)) {
+        settings.shortcut = defaults.shortcut
+      }
       const validBounds = bounds && [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isSafeInteger)
         && bounds.width >= 460 && bounds.height >= 480 && bounds.width <= 32000 && bounds.height <= 32000
       return {

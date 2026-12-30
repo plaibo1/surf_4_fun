@@ -1,19 +1,13 @@
 import type { GlobalShortcut } from 'electron'
+import { isSupportedShortcut, isTypingShortcut } from './accelerators'
 
 export function validShortcut(value: unknown, mac = process.platform === 'darwin'): value is string {
-  if (typeof value !== 'string' || value.length > 40) return false
-  const keys = value.split('+')
-  const key = keys.pop()!
-  const modifiers = mac ? ['Command', 'Control', 'Alt', 'Shift'] : ['Control', 'Alt', 'Shift']
-  if (new Set(keys).size !== keys.length || keys.some(k => !modifiers.includes(k))) return false
-  if (/^F([1-9]|1\d|2[0-4])$/.test(key)) return true
-  if (!/^[A-Z0-9]$/.test(key) || !keys.some(k => k !== 'Shift')) return false
-  // The room already uses M and Ctrl/Command+M for local mute and deafen.
-  return !(key === 'M' && keys.length === 1 && keys[0] !== 'Alt')
+  return isSupportedShortcut(value, mac)
 }
 
 export function createShortcut(registry: Pick<GlobalShortcut, 'register' | 'unregister'>, onPress: () => void) {
   let active: string | undefined
+  let paused = false
   let lastPress = -Infinity
 
   function pressed() {
@@ -26,9 +20,22 @@ export function createShortcut(registry: Pick<GlobalShortcut, 'register' | 'unre
 
   return {
     get registered() { return active !== undefined },
+    get paused() { return paused },
     release() {
       if (active) registry.unregister(active)
       active = undefined
+      paused = false
+    },
+    sync(binding: string, context: { connected: boolean, focused: boolean, testing: boolean }) {
+      // The OS consumes registered keys even when the callback does nothing.
+      // In the focused room the renderer handles printable keys outside text fields.
+      if (isTypingShortcut(binding) && !context.testing && (!context.connected || context.focused)) {
+        this.release()
+        paused = true
+      } else {
+        paused = false
+        if (active !== binding) this.change(binding)
+      }
     },
     change(next: string, commit: () => void = () => {}) {
       if (next === active) {
@@ -50,6 +57,7 @@ export function createShortcut(registry: Pick<GlobalShortcut, 'register' | 'unre
       }
       if (active) registry.unregister(active)
       active = next
+      paused = false
       lastPress = -Infinity
       return true
     },

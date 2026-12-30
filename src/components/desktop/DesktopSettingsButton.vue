@@ -13,7 +13,7 @@ const desktop = useDesktop()
     :aria-expanded="desktop.open.value" @click="desktop.openSettings">
     <span class="relative">
       <Settings class="text-blue-300 motion-safe:transition-transform motion-safe:group-hover/settings:rotate-45" aria-hidden="true" />
-      <span v-if="desktop.info.value?.shortcutRegistered === false"
+      <span v-if="desktop.info.value?.shortcutRegistered === false && !desktop.info.value.shortcutPaused"
         class="absolute -top-1 -right-1 size-2 rounded-full bg-amber-400 ring-2 ring-blue-950">
         <span class="sr-only">Горячая клавиша недоступна</span>
       </span>
