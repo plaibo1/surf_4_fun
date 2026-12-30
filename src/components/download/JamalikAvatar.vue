@@ -3,7 +3,7 @@ import { onMounted, onBeforeUnmount, useTemplateRef, watch } from 'vue'
 import { createAvatar, type AvatarController } from '@bible-strong/avatar-web'
 import character from './jamalik.avatar.json'
 
-const props = defineProps<{ muted: boolean, surprised: boolean }>()
+const props = defineProps<{ mood: 'idle' | 'surprised' | 'sleepy' | 'angry' }>()
 const face = useTemplateRef('face')
 let avatar: AvatarController | undefined
 
@@ -17,16 +17,22 @@ function followPointer(event: PointerEvent) {
 onMounted(() => {
   avatar = createAvatar(face.value!, {
     character, size: '100%', clip: 'Idle_B', lookAt: [-.15, .02], settleAfterMs: 12000,
-    face: props.muted ? 'sleepy' : undefined, ariaLabel: 'Джамалик',
+    ariaLabel: 'Джамалик',
   })
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     window.addEventListener('pointermove', followPointer)
   }
 })
-watch(() => [props.surprised, props.muted] as const, ([surprised, muted]) => {
-  avatar?.setFace(surprised ? 'surprised' : muted ? 'sleepy' : null)
-  if (surprised) avatar?.poke('bounce')
-  else if (muted) avatar?.poke('nod')
+watch(() => props.mood, (mood, previous) => {
+  if (mood === 'angry') {
+    avatar?.setFace(null)
+    avatar?.setState('angry')
+    return
+  }
+  if (previous === 'angry') avatar?.playClip('Idle_B')
+  avatar?.setFace(mood === 'idle' ? null : mood)
+  if (mood === 'surprised') avatar?.poke('bounce')
+  if (mood === 'sleepy') avatar?.poke('nod')
 })
 onBeforeUnmount(() => {
   window.removeEventListener('pointermove', followPointer)
@@ -35,7 +41,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span ref="face" class="block aspect-square rotate-[6deg]" :class="{ surprised }"></span>
+  <span ref="face" class="block aspect-square rotate-[6deg]" :class="mood"></span>
 </template>
 
 <style scoped>
@@ -48,4 +54,13 @@ onBeforeUnmount(() => {
     transform: translateY(6px);
   }
 }
+/* The head precedes the clipped face. Keep the frown attached as the head moves. */
+.angry :deep(path:has(+ g[clip-path])) { fill: #ffaba2 }
+.angry :deep(g[clip-path] > path) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.angry :deep(g[clip-path] > path:first-child) { transform: rotate(20deg) }
+.angry :deep(g[clip-path] > path:nth-child(2)) { transform: rotate(-20deg) }
+.angry :deep(g[clip-path] > path:last-child) { transform: scaleY(-1) }
 </style>

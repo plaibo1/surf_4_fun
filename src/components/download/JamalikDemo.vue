@@ -1,14 +1,22 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Mic, MicOff, Sparkle } from 'lucide-vue-next'
 import JamalikAvatar from './JamalikAvatar.vue'
 
 const props = defineProps<{ celebrate?: boolean }>()
 const muted = ref(false)
 const surprised = ref(false)
+const protest = ref('')
+const angry = computed(() => !!protest.value)
+const mood = computed(() => angry.value ? 'angry' : surprised.value ? 'surprised' : muted.value ? 'sleepy' : 'idle')
+let presses = 0
+let lastPress = -Infinity
+let protestedBefore = false
+let calmTimer: number | undefined
 let timer: number | undefined
 
 function react(duration?: number) {
+  if (angry.value) return
   window.clearTimeout(timer)
   surprised.value = true
   if (duration) timer = window.setTimeout(relax, duration)
@@ -26,6 +34,20 @@ function onFocus(event: FocusEvent) {
 // This only toggles the demo. Never touch the microphone in the room.
 function toggleDemo(event: MouseEvent) {
   muted.value = !muted.value
+  const now = performance.now()
+  presses = now - lastPress < 800 ? presses + 1 : 1
+  lastPress = now
+  if (presses === 5) {
+    presses = 0
+    protest.value = protestedBefore ? 'Саси!' : 'Ну хватит!'
+    protestedBefore = true
+  }
+  if (angry.value) {
+    relax()
+    window.clearTimeout(calmTimer)
+    calmTimer = window.setTimeout(() => { protest.value = '' }, 2600)
+    return
+  }
   if (('pointerType' in event && event.pointerType === 'touch') || window.matchMedia('(hover: none)').matches) react(650)
   else relax()
 }
@@ -33,17 +55,24 @@ function toggleDemo(event: MouseEvent) {
 onMounted(() => {
   if (props.celebrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) react(1250)
 })
-onBeforeUnmount(() => window.clearTimeout(timer))
+onBeforeUnmount(() => {
+  window.clearTimeout(timer)
+  window.clearTimeout(calmTimer)
+})
 </script>
 
 <template>
-  <button type="button" class="demo" :class="{ muted, surprised }" :aria-pressed="muted"
+  <button type="button" class="demo" :class="{ muted, surprised, angry }" :aria-pressed="muted"
     aria-label="Выключить микрофон Джамалика в демо"
     :title="muted ? 'Включить микрофон Джамалика' : 'Выключить микрофон Джамалика'"
     @pointerenter="$event.pointerType !== 'touch' && react()"
     @pointerleave="$event.pointerType !== 'touch' && relax()"
     @focus="onFocus" @blur="relax" @click="toggleDemo">
-    <svg v-if="surprised" class="rays" viewBox="0 0 42 46" fill="none" aria-hidden="true">
+    <svg v-if="angry" class="temper" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M19 5Q19 19 5 19M29 5Q29 19 43 19M5 29Q19 29 19 43M43 29Q29 29 29 43"
+        stroke="currentColor" stroke-linecap="round" stroke-width="6" />
+    </svg>
+    <svg v-else-if="surprised" class="rays" viewBox="0 0 42 46" fill="none" aria-hidden="true">
       <path d="M27 5l8 13M7 16l17 11M5 38l14-1" stroke="#ffcf46" stroke-linecap="round" stroke-width="6" />
     </svg>
     <Sparkle v-else class="spark" aria-hidden="true" />
@@ -55,14 +84,18 @@ onBeforeUnmount(() => window.clearTimeout(timer))
         <span class="shadow"></span>
       </span>
     </span>
-    <JamalikAvatar class="surfer" :muted="muted" :surprised="surprised" />
+    <JamalikAvatar class="surfer" :mood="mood" />
     <span class="voice" :class="{ reply: celebrate }" aria-hidden="true">
       <MicOff v-if="muted" :stroke-width="2.5" />
       <span v-else class="levels"><i v-for="i in 5" :key="i"></i></span>
-      <template v-if="celebrate">{{ surprised ? 'Ого!' : muted ? 'Тс-с…' : 'Ура!' }}</template>
+      <template v-if="angry">{{ protest }}</template>
+      <template v-else-if="celebrate">{{ surprised ? 'Ого!' : muted ? 'Тс-с…' : 'Ура!' }}</template>
       <template v-else>Jamalik</template>
     </span>
-    <span class="sr-only" aria-live="polite">Микрофон Джамалика {{ muted ? 'выключен' : 'включён' }}</span>
+    <span class="sr-only" aria-live="polite">
+      <template v-if="angry">Джамалик сердится. {{ protest }}</template>
+      <template v-else>Микрофон Джамалика {{ muted ? 'выключен' : 'включён' }}</template>
+    </span>
   </button>
 </template>
 
@@ -76,6 +109,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
   position: relative;
   container-type: inline-size;
   isolation: isolate;
+  touch-action: manipulation;
   user-select: none;
   border-radius: 20%;
   -webkit-tap-highlight-color: transparent;
@@ -148,12 +182,34 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 .spark { position: absolute; width: 7%; height: auto; top: 31%; left: 6%; fill: #fff; stroke-width: 1 }
 .small { width: 4.5%; left: 90%; top: 61% }
 .rays { position: absolute; width: 12%; left: 10%; top: 21% }
+.temper {
+  position: absolute;
+  z-index: 1;
+  width: 15%;
+  top: 19%;
+  left: 15%;
+  color: #ff615a;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 .8cqw #351026);
+}
+.angry .voice {
+  background: #651c32;
+  border-color: #ffa39c;
+  color: #fff6f1;
+  white-space: nowrap;
+}
+.angry .levels, .angry .voice svg { color: #ffac9e }
 @media (prefers-reduced-motion: no-preference) {
-  .rays { animation: pop .22s ease-out }
+  .rays, .temper { animation: pop .22s ease-out }
+  .angry .surfer { animation: grumble .32s ease-in-out }
   .board, .surfer { transition: translate .18s ease-out }
   .demo:hover .surfer { translate: 0 -1.6cqw }
   .demo:active :is(.board, .surfer) { translate: 0 2cqw; transition-duration: .06s }
   .levels i { animation: level .68s ease-in-out 7 alternate }
+}
+@keyframes grumble {
+  25%, 75% { rotate: -5deg }
+  50% { rotate: 4deg }
 }
 @keyframes level { to { transform: scaleY(.4) } }
 @keyframes pop { from { transform: translate(20%, 30%) scale(.5); opacity: 0 } }

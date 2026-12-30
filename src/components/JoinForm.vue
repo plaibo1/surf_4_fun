@@ -4,6 +4,7 @@ import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
 import AboutAppButton from '@/components/download/AboutAppButton.vue'
+import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
 import { User, Hash, ArrowRight, Star } from 'lucide-vue-next'
 import { useDesktop } from '@/composables/useDesktop'
 import { useFavorites } from '@/composables/useFavorites'
@@ -157,6 +158,9 @@ function onSubmit() {
           </span>
         </Button>
       </form>
+    </div>
+    <div class="mt-3 flex justify-center">
+      <DesktopAnnouncement />
     </div>
   </div>
 </template>

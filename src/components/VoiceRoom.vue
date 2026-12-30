@@ -231,7 +231,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <DesktopAnnouncement v-if="!desktop && isConnected" />
   <Teleport to="body">
     <CallDiagnostics v-if="diagnosticsOpen" :participants="participants" :connected="isConnected"
       @close="diagnosticsOpen = false" />
@@ -283,6 +282,7 @@ onUnmounted(() => {
                 </div>
               </div>
               <AboutAppButton v-if="!desktop" in-room />
+              <DesktopAnnouncement :connected="isConnected" />
             </div>
           </div>
 
