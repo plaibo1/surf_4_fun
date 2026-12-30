@@ -4,6 +4,7 @@ import Button from '@/components/ui/button/Button.vue'
 import Input from '@/components/ui/input/Input.vue'
 import { User, Hash, ArrowRight, Star } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
+import roomLimits from '../../server/roomLimits.json'
 
 const { favorites } = useFavorites()
 const roomId = ref('')
@@ -127,7 +128,7 @@ function onSubmit() {
         <div class="flex items-start gap-3 p-4 rounded-2xl bg-black/40 border-l-2 border-primary/50 text-muted-foreground">
           <div class="w-1.5 h-1.5 rounded-full bg-primary mt-1.5 animate-pulse shrink-0 shadow-[0_0_8px_rgba(0,255,100,0.8)]"></div>
           <p class="text-xs font-mono leading-relaxed">
-            Прямое подключение (до 5 участников). <br class="hidden sm:block" />
+            Прямое подключение (до {{ roomLimits.maxParticipants }} участников). <br class="hidden sm:block" />
             Аудио и видео передаются по сети P2P.
           </p>
         </div>

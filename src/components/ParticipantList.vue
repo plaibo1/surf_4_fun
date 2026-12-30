@@ -2,9 +2,10 @@
 import Button from '@/components/ui/button/Button.vue'
 import Slider from '@/components/ui/slider/Slider.vue'
 import { HeadphoneOff, MicOff, Ghost, Users, Activity, Link2 } from 'lucide-vue-next'
+import type { Participant } from '@/composables/useVoiceRoom'
 
 defineProps<{
-  participants: any[]
+  participants: (Participant & { isSpeaking: boolean; audioLevel: number })[]
   currentUrl: string
   copiedLink: string | null
 }>()
@@ -49,23 +50,21 @@ const emit = defineEmits<{
           
           <!-- Details & Controls -->
           <div class="flex-1 min-w-0 flex flex-col gap-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2 truncate">
-                <p class="font-bold text-sm sm:text-base truncate group-hover:text-primary transition-colors">{{ p.userName }}</p>
-                <div v-if="p.muteStatus?.isTotalMuted" class="bg-destructive/10 text-destructive p-1 rounded-md" title="Звук отключен">
-                  <HeadphoneOff aria-hidden="true" class="h-3 w-3" />
-                </div>
-                <div v-else-if="p.muteStatus?.isMuted" class="bg-destructive/10 text-destructive p-1 rounded-md" title="Микрофон выключен">
-                  <MicOff aria-hidden="true" class="h-3 w-3" />
-                </div>
+            <div class="flex min-w-0 items-center gap-2">
+              <p class="font-bold text-sm sm:text-base truncate group-hover:text-primary transition-colors">{{ p.userName }}</p>
+              <div v-if="p.muteStatus?.isTotalMuted" class="bg-destructive/10 text-destructive p-1 rounded-md" title="Звук отключен">
+                <HeadphoneOff aria-hidden="true" class="h-3 w-3" />
               </div>
-              <span class="text-[10px] font-mono text-muted-foreground w-8 text-right opacity-0 group-hover:opacity-100 transition-opacity">{{ p.volume }}%</span>
+              <div v-else-if="p.muteStatus?.isMuted" class="bg-destructive/10 text-destructive p-1 rounded-md" title="Микрофон выключен">
+                <MicOff aria-hidden="true" class="h-3 w-3" />
+              </div>
             </div>
             
             <div class="flex items-center gap-3">
               <Slider aria-label="Громкость" :model-value="[p.volume]" :min="0" :max="100" :step="1" 
                 class="flex-1 h-1.5 opacity-50 group-hover:opacity-100 transition-opacity"
                 @update:model-value="(v) => emit('setVolume', p.id, v?.[0] ?? 100)" />
+              <span class="w-8 text-right font-mono text-[10px] text-muted-foreground">{{ p.volume }}%</span>
             </div>
           </div>
         </div>

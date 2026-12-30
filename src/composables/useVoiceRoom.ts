@@ -1,4 +1,4 @@
-import { ref, computed, onUnmounted, watch } from "vue";
+import { ref, shallowRef, computed, onUnmounted, watch } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
@@ -9,6 +9,7 @@ import { useAudioAnalyzer } from "./useAudioAnalyzer";
 import { useTicTacToe } from "./useTicTacToe";
 import { useCoinFlip } from "./useCoinFlip";
 import { useRPS } from "./useRPS";
+import { watchPeerRoute, type PeerRoute, type PeerStats } from "@/lib/peerRoute";
 
 function getSocketUrl(): string {
   // В dev используем тот же origin — Vite проксирует /socket.io на бэкенд (избегаем SSL на порту 8000)
@@ -18,6 +19,8 @@ function getSocketUrl(): string {
 
 export interface Participant {
   id: string;
+  route: PeerRoute;
+  stats?: PeerStats;
   userName: string;
   stream?: MediaStream;
   volume: number;
@@ -33,7 +36,7 @@ export type { ChatMessage };
 export function useVoiceRoom() {
   const { saveVolume, getVolume: getStorageVolume } = useVolumeStorage();
   const { playJoinSound, playLeaveSound, playMicSound, initAudioContext } = useSoundEffects();
-  const socket = ref<any | null>(null);
+  const socket = shallowRef<ReturnType<typeof io> | null>(null);
   const myId = ref<string | null>(null);
   const myStream = ref<MediaStream | null>(null);
   const participants = ref<Map<string, Participant>>(new Map());
@@ -91,6 +94,16 @@ export function useVoiceRoom() {
   }
 
   const peerConnections = ref<Map<string, RTCPeerConnection>>(new Map());
+  const diagnosticsOpen = ref(false);
+  const routeWatchers = new Map<string, () => void>();
+
+  function closePeer(id: string) {
+    routeWatchers.get(id)?.();
+    routeWatchers.delete(id);
+    peerConnections.value.get(id)?.close();
+    peerConnections.value.delete(id);
+  }
+
   /** ICE candidates received before remoteDescription is set — drain after setRemoteDescription */
   const iceCandidateQueues = ref<Map<string, RTCIceCandidateInit[]>>(new Map());
   const currentIceServers = ref<RTCIceServer[]>([
@@ -247,6 +260,7 @@ export function useVoiceRoom() {
 
     const participant: Participant = {
       id: remoteId,
+      route: "connecting",
       userName: remoteName,
       volume: initialVolume,
       streaming: streamingStatus || {
@@ -260,6 +274,12 @@ export function useVoiceRoom() {
     };
     participants.value.set(remoteId, participant);
     participants.value = new Map(participants.value);
+    routeWatchers.set(remoteId, watchPeerRoute(pc, diagnosticsOpen, (route, stats) => {
+      const peer = participants.value.get(remoteId);
+      if (!peer) return;
+      peer.route = route;
+      peer.stats = stats;
+    }));
 
     // If remote participant is already streaming, we must ensure we can receive video.
     // In modern WebRTC, each video track needs its own transceiver slot in the SDP.
@@ -375,6 +395,10 @@ export function useVoiceRoom() {
 
     const s = io(getSocketUrl());
     socket.value = s;
+
+    s.on("disconnect", () => {
+      if (socket.value === s) isConnected.value = false;
+    });
 
     s.on(
       "joined",
@@ -533,8 +557,7 @@ export function useVoiceRoom() {
         p.audioElement.srcObject = null;
         p.audioElement.remove(); // Remove from DOM
       }
-      peerConnections.value.get(remoteId)?.close();
-      peerConnections.value.delete(remoteId);
+      closePeer(remoteId);
       iceCandidateQueues.value.delete(remoteId);
       iceCandidateQueues.value = new Map(iceCandidateQueues.value);
       participants.value.delete(remoteId);
@@ -643,8 +666,7 @@ export function useVoiceRoom() {
         p.audioElement.remove();
       }
     });
-    peerConnections.value.forEach((pc) => pc.close());
-    peerConnections.value.clear();
+    for (const id of peerConnections.value.keys()) closePeer(id);
     iceCandidateQueues.value.clear();
     iceCandidateQueues.value = new Map();
     participants.value.clear();
@@ -833,6 +855,7 @@ export function useVoiceRoom() {
     myId,
     myStream,
     participants: participantList,
+    diagnosticsOpen,
     peerVolumes,
     isLocalSpeaking,
     localAudioLevel,

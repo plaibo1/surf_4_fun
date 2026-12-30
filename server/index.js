@@ -3,7 +3,7 @@ import { createServer as createHttpsServer } from 'https'
 import { Server } from 'socket.io'
 import { generate } from 'selfsigned'
 
-const MAX_PARTICIPANTS = 5
+import roomLimits from './roomLimits.json' with { type: 'json' }
 
 const useHttps = process.env.HTTPS === '1'
 let httpServer
@@ -47,7 +47,7 @@ const roomRpsStates = new Map()
 io.on('connection', (socket) => {
   socket.on('join-room', async ({ roomId, userName, muteStatus }) => {
     const room = rooms.get(roomId) || new Set()
-    if (room.size >= MAX_PARTICIPANTS) {
+    if (room.size >= roomLimits.maxParticipants) {
       socket.emit('room-full')
       return
     }

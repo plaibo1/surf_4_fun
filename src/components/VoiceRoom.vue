@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
+import { markRaw, ref, watch, computed, onMounted, onUnmounted } from 'vue'
+import { toast } from 'vue-sonner'
+import CallDiagnostics from './CallDiagnostics.vue'
+import RoomToast from './RoomToast.vue'
 import { useVoiceRoom } from '@/composables/useVoiceRoom'
+import roomLimits from '../../server/roomLimits.json'
 import Button from '@/components/ui/button/Button.vue'
 import Card from '@/components/ui/card/Card.vue'
 import CardContent from '@/components/ui/card/CardContent.vue'
@@ -11,7 +15,7 @@ import ChatPanel from '@/components/ChatPanel.vue'
 import ParticipantList from '@/components/ParticipantList.vue'
 import VideoStreamGrid from '@/components/VideoStreamGrid.vue'
 import GamesPanel from '@/components/GamesPanel.vue'
-import { Gamepad2 } from 'lucide-vue-next'
+import { Gamepad2, TriangleAlert, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   roomId: string
@@ -24,6 +28,7 @@ const { toggleFavorite, isFavorite } = useFavorites()
 
 const {
   myId,
+  diagnosticsOpen,
   isConnected,
   participants,
   roomId,
@@ -70,6 +75,34 @@ const {
 } = useVoiceRoom()
 
 const hasMicrophone = computed(() => !!myStream.value?.getAudioTracks().length)
+
+function showRoomError(title: string, description: string, duration: number) {
+  return toast.custom(markRaw(RoomToast), {
+    duration,
+    componentProps: { title, description },
+  })
+}
+
+watch(roomFull, (full) => {
+  if (!full) return
+  showRoomError('Комната заполнена',
+    `Все ${roomLimits.maxParticipants} мест заняты. Попробуйте войти позже.`, 7000)
+  emit('leave')
+})
+
+// A normal exit clears myId along with the connection.
+watch(() => !!myId.value && !isConnected.value, (lost, _, onCleanup) => {
+  if (!lost) return
+  const id = showRoomError('Соединение потеряно',
+    'Нет связи с сервером комнаты. Проверьте интернет и войдите в комнату заново.', Infinity)
+  onCleanup(() => toast.dismiss(id))
+})
+
+// Count the local user too. A dismissal lasts until the room drops below six.
+const showCapacityWarning = ref(false)
+watch(() => isConnected.value && participants.value.length + 1 > 5, (crowded) => {
+  showCapacityWarning.value = crowded
+}, { immediate: true })
 
 // Keep the marker while joining so the extension never falls back to legacy controls.
 const shortcutState = computed(() => {
@@ -143,6 +176,9 @@ function onLeave() {
   emit('leave')
 }
 
+const konami = 'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight KeyB KeyA'.split(' ')
+let recentKeys: string[] = []
+
 function handleKeyDown(event: KeyboardEvent) {
   if (event.repeat || event.defaultPrevented || event.shiftKey || event.altKey) return
   const activeElement = document.activeElement
@@ -150,7 +186,21 @@ function handleKeyDown(event: KeyboardEvent) {
     activeElement instanceof HTMLTextAreaElement ||
     (activeElement as HTMLElement)?.isContentEditable
 
-  if (isInput) return
+  if (isInput || event.ctrlKey || event.metaKey || event.isComposing) {
+    recentKeys = []
+    if (isInput || event.isComposing) return
+  } else if (event.code === 'Escape' && diagnosticsOpen.value) {
+    diagnosticsOpen.value = false
+    recentKeys = []
+    return
+  } else {
+    recentKeys = [...recentKeys.slice(1 - konami.length), event.code]
+    if (konami.every((key, index) => recentKeys[index] === key)) {
+      diagnosticsOpen.value = !diagnosticsOpen.value
+      recentKeys = []
+      return
+    }
+  }
 
   if (event.code === 'KeyM' || event.key.toLowerCase() === 'm') {
     if (event.ctrlKey || event.metaKey) {
@@ -172,6 +222,10 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <Teleport to="body">
+    <CallDiagnostics v-if="diagnosticsOpen" :participants="participants" :connected="isConnected"
+      @close="diagnosticsOpen = false" />
+  </Teleport>
   <div class="w-full mx-auto flex flex-col gap-4 sm:gap-6 p-0 sm:p-4 transition-all duration-700"
     :class="hasStreams ? 'max-w-[1600px] xl:flex-row' : 'max-w-2xl items-center'">
     <!-- Левая колонка: Управление и Чат -->
@@ -199,7 +253,7 @@ onUnmounted(() => {
             </div>
             
             <div class="flex items-center gap-3 flex-wrap">
-              <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20 shrink-0">
+              <div v-if="isConnected" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20 shrink-0">
                 <span class="relative flex h-1.5 w-1.5">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                   <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
@@ -257,6 +311,19 @@ onUnmounted(() => {
           </div>
         </div>
 
+        <div v-if="showCapacityWarning"
+          class="flex items-start gap-3 rounded-md border border-amber-300/20 bg-amber-300/5 p-4 text-amber-300">
+          <TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
+          <div role="status" class="flex-1 text-sm leading-5">
+            <p class="font-semibold">В комнате больше 5 человек</p>
+            <p class="mt-1 text-zinc-300">Звук может прерываться, а видео — зависать. Если это мешает, выключите камеру или показ экрана.</p>
+          </div>
+          <button type="button" aria-label="Закрыть предупреждение" @click="showCapacityWarning = false"
+            class="-m-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-sm transition-colors hover:bg-amber-300/10 focus-visible:outline-amber-300">
+            <X class="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
         <!-- Action Grid -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button aria-label="Демонстрация экрана" 
@@ -308,14 +375,10 @@ onUnmounted(() => {
         </Button>
 
         <!-- Dynamic Status Messages -->
-        <div v-if="error || roomFull || volumeKing" class="flex flex-col gap-2 mt-2">
+        <div v-if="error || volumeKing" class="flex flex-col gap-2 mt-2">
           <div v-if="error" class="flex items-center gap-3 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
             <div class="w-1.5 h-1.5 rounded-full bg-destructive shrink-0"></div>
             {{ error }}
-          </div>
-          <div v-if="roomFull" class="flex items-center gap-3 p-3 rounded-2xl bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-bold">
-            <div class="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0"></div>
-            Room is at maximum capacity (5/5).
           </div>
           
           <div v-if="volumeKing" class="flex items-center justify-between p-4 rounded-3xl bg-gradient-to-r from-yellow-500/10 to-transparent border border-yellow-500/20 relative overflow-hidden group">
