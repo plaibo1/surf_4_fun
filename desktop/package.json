@@ -2,7 +2,7 @@
   "name": "surf-4-fun-desktop",
   "productName": "Surf 4 Fun",
   "description": "Голосовые комнаты Surf 4 Fun",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "main": "dist/main.js",
   "scripts": {
