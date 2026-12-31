@@ -9,7 +9,9 @@ export async function findRoom() {
       return room && { ...room, tabId: tab.id }
     } catch {
       // A room tab opened before installation may have no content script yet.
-      if (tab.url && new URL(tab.url).searchParams.has('room')) return { state: 'reload' }
+      if (!tab.url) return
+      const url = new URL(tab.url)
+      if (url.searchParams.has('room') || /^\/room\/[^/]+\/?$/i.test(url.pathname)) return { state: 'reload' }
     }
   }))
 

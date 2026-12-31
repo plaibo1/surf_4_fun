@@ -15,6 +15,7 @@ import JoinForm from '@/components/JoinForm.vue'
 import DawnSurfer from './DawnSurfer.vue'
 import { mountDawn } from './dawn'
 
+defineProps<{ invite?: string }>()
 const emit = defineEmits<{ joined: [roomId: string, userName: string] }>()
 const desktop = useDesktop()
 const canvas = useTemplateRef('canvas')
@@ -80,7 +81,7 @@ function touchClouds(event?: MouseEvent) {
         <path fill="currentColor" d="M1 25Q41 13 154 7Q332-4 399 6Q334 5 224 11Q57 19 1 25Z" />
       </svg></em></h1>
       <p class="subtitle">Голосовые комнаты для тебя и друзей. Без регистрации.</p>
-      <JoinForm @joined="(id, name) => emit('joined', id, name)" @react="(mood, duration) => surfer?.react(mood, duration)" />
+      <JoinForm :invite="invite" @joined="(id, name) => emit('joined', id, name)" @react="(mood, duration) => surfer?.react(mood, duration)" />
     </section>
 
     <div class="surf-track">

@@ -1,4 +1,4 @@
-import { ref, shallowRef, computed, onUnmounted, watch, type Ref } from "vue";
+import { ref, shallowRef, computed, onBeforeUnmount, watch, type Ref } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
@@ -398,7 +398,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     initAudioContext();
     try {
       const audio = await startMicrophone();
-      if (!audio) return;
+      if (!audio || audio.readyState === "ended") return;
       myStream.value = new MediaStream([audio]);
     } catch {
       stopMicrophone();
@@ -752,7 +752,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
 
   // The permission prompt or screen picker may outlive the connection.
   function canCapture(stream?: MediaStream) {
-    if (!stopOnDisconnect || isConnected.value) return true;
+    if (socket.value && (!stopOnDisconnect || isConnected.value)) return true;
     stream?.getTracks().forEach(track => track.stop());
     return false;
   }
@@ -908,7 +908,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     socket.value?.emit('reset-all-games', { roomId: roomId.value });
   }
 
-  onUnmounted(leave);
+  onBeforeUnmount(leave);
 
   return {
     myId,

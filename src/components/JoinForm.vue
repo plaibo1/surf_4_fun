@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { ArrowRight, Dices, Hash, Link2, Star, UserRound } from 'lucide-vue-next'
-import { toast } from 'vue-sonner'
 import { useFavorites } from '@/composables/useFavorites'
 import FavoriteRooms from '@/components/home/FavoriteRooms.vue'
+import { normalizeUserName, rememberUserName, savedUserName } from '@/lib/userName'
+import { invitationId, normalizeRoom, roomError } from '@/router/rooms'
 import roomLimits from '../../server/roomLimits.json'
 
+const props = defineProps<{ invite?: string }>()
 const emit = defineEmits<{
   joined: [roomId: string, userName: string]
   react: [mood: 'curious' | 'happy' | 'dice', duration?: number]
@@ -13,36 +15,22 @@ const emit = defineEmits<{
 const { favorites, isFavorite, toggleFavorite } = useFavorites()
 const nameInput = useTemplateRef('nameInput')
 const roomInput = useTemplateRef('roomInput')
-const invite = new URLSearchParams(window.location.search).get('room')?.trim()
-const userName = ref(localStorage.getItem('surf4fun_username') ?? '')
-const room = ref(invite || randomRoom())
-const roomId = computed(() => invitationId(room.value.trim()) ?? room.value.trim().toLowerCase())
+const userName = ref(savedUserName())
+const room = ref(props.invite || randomRoom())
+// An already decoded invitation or favorite can itself look like a URL.
+const chosenRoom = ref(props.invite)
+const roomId = computed(() => chosenRoom.value ?? invitationId(room.value.trim()) ?? normalizeRoom(room.value))
 const saved = computed(() => isFavorite(roomId.value))
 const starLabel = computed(() => saved.value ? 'Убрать из избранного' : 'Добавить в избранное')
+const favoriteNotice = shallowRef<{ room: string, added: boolean }>()
+let noticeTimer: ReturnType<typeof setTimeout>
 
 function randomRoom() {
   return `surf-${Math.floor(1000 + Math.random() * 9000)}`
 }
 
-// Only extract the room ID. An invitation never changes the server we connect to.
-function invitationId(value: string) {
-  const absolute = /^https?:\/\//i.test(value)
-  const relative = /^\/?\?/.test(value)
-  const bareHost = /^(?:localhost|[^/\s]+\.\w+)(?::\d+)?\//i.test(value)
-  if (!absolute && !relative && !bareHost) return null
-  try {
-    const url = new URL(bareHost ? 'https://' + value : value, window.location.origin)
-    return url.searchParams.get('room')?.trim().toLowerCase() ?? ''
-  } catch {
-    return ''
-  }
-}
-
 onMounted(() => {
-  // A suggested name must never cause an automatic connection.
-  if (invite && userName.value.trim()) {
-    join()
-  } else if (window.matchMedia('(pointer: fine)').matches) {
+  if (window.matchMedia('(pointer: fine)').matches) {
     if (userName.value.trim()) roomInput.value?.focus({ preventScroll: true })
     else nameInput.value?.focus({ preventScroll: true })
   }
@@ -50,12 +38,14 @@ onMounted(() => {
 
 function updateField(event: Event) {
   const input = event.target as HTMLInputElement
+  if (input === roomInput.value) chosenRoom.value = undefined
   input.setCustomValidity('')
   emit('react', 'curious', 550)
 }
 
 function chooseRoom(value: string) {
   room.value = value
+  chosenRoom.value = value
   roomInput.value?.setCustomValidity('')
 }
 
@@ -65,9 +55,12 @@ function pasteRoom(event: ClipboardEvent) {
   const id = invitationId(text)
   if (id === null) return
   event.preventDefault()
-  chooseRoom(id || text)
+  chooseRoom(id)
   if (id) emit('react', 'happy')
-  else validateRoom()
+  else {
+    room.value = text
+    validateRoom()
+  }
 }
 
 function roll() {
@@ -76,14 +69,9 @@ function roll() {
 }
 
 function validateRoom() {
-  let message = ''
-  if (!roomId.value) {
-    message = room.value.trim() ? 'В ссылке нет названия комнаты. Проверь параметр room.' : 'Укажи название комнаты.'
-  } else if (roomId.value.length > roomLimits.maxRoomIdLength) {
-    message = `В названии комнаты должно быть не больше ${roomLimits.maxRoomIdLength} символов.`
-  } else if (/\p{Cc}/u.test(roomId.value)) {
-    message = 'Убери управляющие символы из названия комнаты.'
-  }
+  const message = !roomId.value && room.value.trim()
+    ? 'В ссылке нет названия комнаты. Проверь приглашение.'
+    : roomError(roomId.value)
   if (!message) return true
   roomInput.value?.setCustomValidity(message)
   roomInput.value?.reportValidity()
@@ -95,12 +83,18 @@ function toggleSaved() {
   chooseRoom(roomId.value)
   if (!toggleFavorite(roomId.value)) return
   emit('react', saved.value ? 'happy' : 'curious')
-  toast(saved.value ? 'Комната добавлена в избранное' : 'Комната удалена из избранного', {
-    id: 'home-favorite', duration: 1800,
-  })
+  clearTimeout(noticeTimer)
+  favoriteNotice.value = { room: roomId.value, added: saved.value }
+  noticeTimer = setTimeout(hideNotice, 2300)
 }
 
-onBeforeUnmount(() => toast.dismiss('home-favorite'))
+function hideNotice() {
+  clearTimeout(noticeTimer)
+  favoriteNotice.value = undefined
+}
+
+watch(roomId, hideNotice)
+onBeforeUnmount(hideNotice)
 
 function pickFavorite(id: string) {
   chooseRoom(id)
@@ -112,14 +106,14 @@ function pickFavorite(id: string) {
 }
 
 function join() {
-  const name = userName.value.trim().slice(0, roomLimits.maxUserNameLength).trimEnd()
+  const name = normalizeUserName(userName.value)
   if (!name) {
     nameInput.value?.setCustomValidity('Укажи имя.')
     nameInput.value?.reportValidity()
     return
   }
   if (!validateRoom()) return
-  localStorage.setItem('surf4fun_username', name)
+  rememberUserName(name)
   emit('joined', roomId.value, name)
 }
 </script>
@@ -148,7 +142,20 @@ function join() {
       </div>
       <button class="join" type="submit">Войти <ArrowRight :size="21" aria-hidden="true" /></button>
     </form>
-    <p id="roomHint" class="hint"><Link2 :size="16" aria-hidden="true" /> Придумай название комнаты или вставь ссылку</p>
+    <div class="feedback">
+      <p id="roomHint" class="hint" :class="{ 'opacity-0': favoriteNotice }">
+        <Link2 :size="16" aria-hidden="true" /> Придумай название комнаты или вставь ссылку
+      </p>
+      <div class="notice-slot" role="status" aria-atomic="true">
+        <Transition name="notice">
+          <div v-if="favoriteNotice" class="notice" :class="{ added: favoriteNotice.added }">
+            <span class="badge" aria-hidden="true"><Star :size="16" /></span>
+            <bdi class="truncate">{{ favoriteNotice.room }}</bdi>
+            <span>{{ favoriteNotice.added ? 'теперь в избранном' : 'больше не в избранном' }}</span>
+          </div>
+        </Transition>
+      </div>
+    </div>
 
     <FavoriteRooms :rooms="favorites" :selected="roomId" @choose="pickFavorite" />
   </div>
@@ -236,13 +243,56 @@ button, .hint { display: flex; align-items: center; justify-content: center }
   color: white;
 }
 .join:hover { box-shadow: inset 0 1px #bbd5ff88, 0 3px 22px #2560ff55; filter: brightness(1.055) }
-.hint { color: #a1aec9; gap: 8px; margin-top: 13px; font-size: 14px; font-weight: 500 }
+.feedback { position: relative; width: 100%; margin-top: 13px }
+.hint { color: #a1aec9; gap: 8px; font-size: 14px; font-weight: 500 }
+.notice-slot { position: absolute; inset: 6px 0 0; display: flex; align-items: center; justify-content: center; pointer-events: none }
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 6px 15px 6px 11px;
+  border: 1px solid #b1ccff2a;
+  border-radius: 999px;
+  background: #141a28;
+  color: #b6c1d9;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.notice bdi { color: #f3f6ff; font-weight: 800 }
+.badge { position: relative; display: grid; place-items: center; flex: none; width: 23px }
+.added {
+  background: linear-gradient(110deg, #203767, #131c32 78%);
+  border-color: #709fff66;
+  color: #cedeff;
+}
+.added .badge svg { fill: #ffce50; color: #ffe093; filter: drop-shadow(0 0 5px #ffbc3966) }
+.added .badge::before, .added .badge::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #ffecab;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.added .badge::before { top: -2px; right: 0 }
+.added .badge::after { left: 0; bottom: 0; width: 4px; height: 4px }
 @media (prefers-reduced-motion: no-preference) {
+  .hint { transition: opacity .16s .1s }
+  .hint.opacity-0 { transition-delay: 0s }
+  .notice-enter-active, .notice-leave-active { transition: opacity .15s, transform .2s ease-out }
+  .notice-enter-from, .notice-leave-to { opacity: 0; transform: translateY(3px) scale(.96) }
+  .added .badge { animation: star-pop .48s ease-out }
   button, .field { transition: background .18s, color .18s, transform .15s, box-shadow .18s, border-color .2s }
   form button:active { transform: translateY(1px) }
   button svg { transition: transform .2s }
   .dice:hover svg { transform: rotate(22deg) }
   .join:hover svg { transform: translateX(4px) }
+}
+@keyframes star-pop {
+  0% { transform: scale(.4) rotate(-35deg) }
+  60% { transform: scale(1.2) rotate(10deg) }
 }
 @media (min-width: 951px) and (max-height: 768px) {
   form { margin-top: 26px }
@@ -269,12 +319,15 @@ button, .hint { display: flex; align-items: center; justify-content: center }
   form::before { display: none }
   .field { background: #ffffff05 }
   .join { width: 100%; height: 51px; margin-top: 4px }
-  .hint { margin-top: 16px; font-size: 12px; max-width: 90cqw; gap: 6px; text-wrap: balance }
+  .feedback { margin-top: 16px }
+  .hint { font-size: 12px; gap: 6px; text-wrap: balance }
+  .notice { padding-block: 5px; font-size: 12px }
 }
 @container (max-width: 460px) {
   form { margin-top: 18px }
   .field { height: 51px }
   label { top: 5px }
-  .hint { margin-top: 11px; font-size: 11px }
+  .feedback { margin-top: 11px }
+  .hint { font-size: 11px }
 }
 </style>

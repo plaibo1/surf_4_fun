@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { markRaw, ref, watch, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { roomLocation } from '@/router/rooms'
 import { toast } from 'vue-sonner'
 import CallDiagnostics from './CallDiagnostics.vue'
 import RoomToast from './RoomToast.vue'
@@ -11,10 +13,10 @@ import Soundboard from '@/components/Soundboard.vue'
 import NoiseModePicker from '@/components/NoiseModePicker.vue'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
 import RoomMicMode from '@/components/desktop/RoomMicMode.vue'
+import AboutAppButton from '@/components/download/AboutAppButton.vue'
 import ChromeExtensionLink from '@/components/download/ChromeExtensionLink.vue'
 import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
 import ProductIcon from '@/components/download/ProductIcon.vue'
-import { downloadLabel } from '@/components/download/products'
 import WhatsNew from '@/components/WhatsNew.vue'
 import { keyLabel, useDesktop } from '@/composables/useDesktop'
 import {
@@ -208,7 +210,8 @@ const participantTiles = ref(false)
 const videoLayout = ref<'grid' | 'row'>('grid')
 
 const copiedLink = ref<string | null>(null)
-const currentUrl = window.location.href
+const router = useRouter()
+const inviteUrl = new URL(router.resolve(roomLocation(props.roomId)).href, window.location.origin).href
 
 async function copyToClipboard(text: string) {
   try {
@@ -224,14 +227,6 @@ async function copyToClipboard(text: string) {
     toast.error('Не удалось скопировать в буфер обмена')
   }
 }
-
-watch(
-  () => [props.roomId, props.userName] as const,
-  ([rId, uName]) => {
-    if (rId && uName) join(rId, uName)
-  },
-  { immediate: true }
-)
 
 function onLeave() {
   leave()
@@ -271,6 +266,7 @@ function handleKeyDown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
+  join(props.roomId, props.userName)
   window.addEventListener('keydown', handleKeyDown)
 })
 
@@ -290,19 +286,14 @@ onUnmounted(() => {
         <SurfLogo class="brand" />
         <div class="flex items-center gap-1 sm:gap-3">
           <WhatsNew v-model:open="newsOpen" />
-          <ChromeExtensionLink v-slot="{ copyOnly }" class="product-link extension">
+          <ChromeExtensionLink v-slot="{ copyOnly }" class="extension">
             <ProductIcon product="chrome" class="size-[18px]" />
             <span class="hidden min-[360px]:inline">Расширение<span class="hidden min-[740px]:inline"> для Chrome</span></span>
             <Copy v-if="copyOnly" class="size-3.5 text-blue-200" aria-hidden="true" />
             <ArrowUpRight v-else class="hidden size-4 text-blue-200 min-[560px]:block" aria-hidden="true" />
           </ChromeExtensionLink>
           <DesktopSettingsButton v-if="desktop" />
-          <RouterLink v-else to="/download" target="_blank" rel="noopener noreferrer" class="product-link download"
-            :title="downloadLabel" :aria-label="downloadLabel + ' (откроется в новой вкладке)'">
-            <ProductIcon product="desktop" class="size-[18px]" />
-            <span class="hidden min-[500px]:inline">Скачать</span>
-            <ArrowUpRight class="hidden size-4 text-blue-200 min-[560px]:block" aria-hidden="true" />
-          </RouterLink>
+          <AboutAppButton v-else in-room />
         </div>
       </header>
       <DesktopAnnouncement :connected="isConnected && !newsOpen" />
@@ -323,10 +314,10 @@ onUnmounted(() => {
         </div>
         <div class="flex shrink-0 items-center gap-2 sm:gap-3">
           <button type="button" class="room-action invite" aria-label="Пригласить друзей"
-            title="Скопировать ссылку на комнату" @click="copyToClipboard(currentUrl)">
-            <Check v-if="copiedLink === currentUrl" />
+            title="Скопировать ссылку на комнату" @click="copyToClipboard(inviteUrl)">
+            <Check v-if="copiedLink === inviteUrl" />
             <UserPlus v-else />
-            <span>{{ copiedLink === currentUrl ? 'Скопировано' : 'Пригласить' }}</span>
+            <span>{{ copiedLink === inviteUrl ? 'Скопировано' : 'Пригласить' }}</span>
           </button>
           <button type="button" class="room-action leave" title="Выйти из комнаты" aria-label="Выйти из комнаты" @click="onLeave">
             <LogOut /><span>Выйти</span>
@@ -380,8 +371,8 @@ onUnmounted(() => {
           </div>
 
           <ParticipantList v-if="participants.length || !hasStage"
-            :participants="participants" :tiles="participantTiles" :copied="copiedLink === currentUrl"
-            @set-volume="setVolume" @copy-link="copyToClipboard(currentUrl)" />
+            :participants="participants" :tiles="participantTiles" :copied="copiedLink === inviteUrl"
+            @set-volume="setVolume" @copy-link="copyToClipboard(inviteUrl)" />
 
           <div v-if="volumeKing" class="flex items-center gap-2 text-xs text-amber-200">
             <Crown aria-hidden="true" class="size-4 shrink-0" />
@@ -565,7 +556,7 @@ onUnmounted(() => {
 .topbar, .room-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 .topbar { height: clamp(70px, 10dvh, 98px) }
 .brand { font-size: 21px }
-.product-link {
+.extension {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -581,8 +572,8 @@ onUnmounted(() => {
   font-weight: 750;
   white-space: nowrap;
 }
-.product-link:hover { border-color: #749bf2; filter: brightness(1.15) }
-.product-link:focus-visible { outline: 2px solid #78a7ff; outline-offset: 3px }
+.extension:hover { border-color: #749bf2; filter: brightness(1.15) }
+.extension:focus-visible { outline: 2px solid #78a7ff; outline-offset: 3px }
 .room-bar { margin: clamp(14px, 3.5dvh, 40px) 0 var(--gap) }
 h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Variable', sans-serif; letter-spacing: -.045em }
 .room-hash { flex-shrink: 0; width: 1.1em; height: 1.1em; margin-right: 6px; color: var(--color-primary); font-size: clamp(20px, 2.4vw, 30px) }
@@ -671,9 +662,8 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
 .activities button[aria-pressed=true] { background: #234fd2; border-color: #5687ff; color: white }
 .activities button[aria-pressed=true]:hover { background: #2b5ae6 }
 @media (prefers-reduced-motion: no-preference) {
-  .product-link svg { transition: transform .2s }
+  .extension svg { transition: transform .2s }
   .extension:hover svg:first-child { transform: rotate(30deg) }
-  .download:hover svg:last-child { transform: translate(2px, -2px) }
   .mic-action, .room-action, .icon-action, .activities button, .participant-layout button { transition: transform .14s, background-color .18s, filter .18s }
   .room-action:active, .icon-action:active, .activities button:active:enabled, .mic-action:active:enabled { transform: scale(.96) }
   .avatar.speaking { scale: calc(1 + var(--level) * .06); transition: scale 80ms }
@@ -733,9 +723,6 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
   .icon-action { width: 32px; height: 36px }
   .icon-action svg { width: 16px; height: 16px }
   .room-action { width: 38px; height: 38px; padding: 0 }
-}
-@media (width < 500px) {
-  .download { width: 36px; padding: 0 }
 }
 @media (width < 360px) {
   .extension { width: 36px; padding: 0 }
