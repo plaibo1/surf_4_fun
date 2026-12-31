@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
-import { ArrowUpRight, AudioLines, ChevronDown, Copy, Megaphone, RefreshCw, Sparkle, X } from 'lucide-vue-next'
+import { ArrowUpRight, AudioLines, ChevronDown, Copy, Hash, Megaphone, RefreshCw, Sparkle, Star, X } from 'lucide-vue-next'
 import {
   CollapsibleContent, CollapsibleRoot, CollapsibleTrigger,
   DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
@@ -34,6 +34,21 @@ const desktop = useDesktop()
         </header>
 
         <div class="updates">
+          <article class="update favorites">
+            <h3><Star class="fill-blue-400/25 text-blue-300" aria-hidden="true" />Избранные комнаты</h3>
+            <p>Теперь на главной видно, кто в комнате. Нажми на зелёный счётчик, чтобы увидеть всех.</p>
+            <p>Если комната уже в избранном, <strong>один раз перезайди в неё</strong>, чтобы появились имена.</p>
+            <div class="favorite-preview" aria-hidden="true">
+              <div>
+                <b class="flex items-center gap-1"><Hash :size="15" class="text-blue-300" />друзья</b>
+                <span class="text-xs text-[#a9b5cf]">Мира, Макс +2</span>
+              </div>
+              <span class="inline-flex items-center gap-1 rounded-xl bg-emerald-400/10 px-2 py-1.5 font-bold text-emerald-200">
+                <span class="size-1.5 rounded-full bg-emerald-300" />4<ChevronDown :size="13" />
+              </span>
+            </div>
+          </article>
+
           <CollapsibleRoot as="article" class="update chrome">
             <div class="keys" aria-hidden="true">
               <Sparkle class="shine" :size="16" />
@@ -142,6 +157,26 @@ header { padding: 21px 24px 19px 28px; justify-content: space-between }
 h3 { gap: 10px; font-size: 19px; line-height: 1.3; letter-spacing: -.03em; font-weight: 800 }
 h3 svg { width: 22px; height: 22px; flex: none }
 .update > p { max-width: 355px; margin-top: 9px; color: #c5cee5; text-wrap: pretty }
+.favorites {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: 22px;
+  background: radial-gradient(ellipse at 92% 70%, #205466, transparent 56%), #121e36;
+}
+.favorites strong { color: #f3f7ff }
+.favorite-preview {
+  grid-area: 1 / 2 / span 3;
+  align-self: center;
+  transform: rotate(-6deg);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 14px;
+  border: 1px solid #b1ccff40;
+  border-radius: 18px;
+  background: #121723;
+  box-shadow: 0 5px #0e162a, 0 12px 24px #060f254d;
+}
 .chrome { background: radial-gradient(ellipse at 92% 10%, #3555d4, transparent 57%), #172558 }
 .chrome > p { color: #e0e8ff; max-width: 310px }
 .actions { margin-top: 18px; gap: 19px; font-size: 13px; flex-wrap: wrap }
@@ -239,7 +274,8 @@ h3 svg { width: 22px; height: 22px; flex: none }
   .update { padding: 18px 16px; border-radius: 16px }
   .update + .update { margin-top: 9px }
   h3 { font-size: 17px; gap: 8px }
-  .keys { display: none }
+  .favorites { display: block }
+  .keys, .favorite-preview { display: none }
   .update > p { max-width: none }
   .actions { gap: 6px 14px; margin-top: 13px }
   .app { padding-right: 34% }
