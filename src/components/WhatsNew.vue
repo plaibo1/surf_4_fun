@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
-import { ArrowUpRight, AudioLines, ChevronDown, Copy, Hash, Megaphone, RefreshCw, Sparkle, Star, X } from 'lucide-vue-next'
+import {
+  ArrowUpRight, AudioLines, ChevronDown, Copy, Download, FileText, Hash, Megaphone, Paperclip, RefreshCw, Sparkle, Star, X,
+} from 'lucide-vue-next'
 import {
   CollapsibleContent, CollapsibleRoot, CollapsibleTrigger,
   DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
 } from 'reka-ui'
 import { useDesktop } from '@/composables/useDesktop'
+import { fileSize } from '@/lib/chatFiles'
+import chatLimits from '../../server/chatLimits.json'
 import ChromeExtensionLink from './download/ChromeExtensionLink.vue'
 import ProductIcon from './download/ProductIcon.vue'
 import { downloadLabel, platform } from './download/products'
@@ -34,6 +38,17 @@ const desktop = useDesktop()
         </header>
 
         <div class="updates">
+          <article class="update attachments">
+            <h3><Paperclip class="text-blue-300" aria-hidden="true" />Картинки и файлы в чате</h3>
+            <p>Нажми на скрепку и выбери картинку или текстовый файл (TXT, YAML, JSON и другие). Лимит на файл — <strong class="whitespace-nowrap">{{ fileSize(chatLimits.maxFileBytes) }}</strong>.</p>
+            <p v-if="platform === 'mobile'">Перед отправкой можно добавить подпись. Нажми на картинку в чате, чтобы увеличить её.</p>
+            <p v-else>Вставь скриншот в поле сообщения через <kbd>{{ platform === 'mac' ? '⌘V' : 'Ctrl+V' }}</kbd> или перетащи файл прямо в чат.</p>
+            <div class="file-preview" aria-hidden="true">
+              <img src="@/assets/room-dawn.webp" alt="" />
+              <span><FileText :size="18" />config.yaml<Download :size="15" class="ml-auto" /></span>
+            </div>
+          </article>
+
           <article class="update favorites">
             <h3><Star class="fill-blue-400/25 text-blue-300" aria-hidden="true" />Избранные комнаты</h3>
             <p>Теперь на главной видно, кто в комнате. Нажми на зелёный счётчик, чтобы увидеть всех.</p>
@@ -157,13 +172,42 @@ header { padding: 21px 24px 19px 28px; justify-content: space-between }
 h3 { gap: 10px; font-size: 19px; line-height: 1.3; letter-spacing: -.03em; font-weight: 800 }
 h3 svg { width: 22px; height: 22px; flex: none }
 .update > p { max-width: 355px; margin-top: 9px; color: #c5cee5; text-wrap: pretty }
-.favorites {
+.attachments, .favorites {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   column-gap: 22px;
+}
+.attachments {
+  background: radial-gradient(ellipse at 87% 45%, #394a9e, transparent 56%), #131c39;
+}
+.attachments strong, .favorites strong { color: #f3f7ff }
+.file-preview {
+  grid-area: 1 / 2 / span 3;
+  align-self: center;
+  width: 172px;
+}
+.file-preview img {
+  width: 154px;
+  border: 4px solid #192544;
+  border-radius: 14px;
+  transform: rotate(-7deg);
+}
+.file-preview span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -7px 0 0 20px;
+  padding: 11px 12px;
+  transform: rotate(5deg);
+  border-radius: 13px 13px 4px 13px;
+  background: #285df2;
+  box-shadow: inset 0 1px #ffffff42, 0 5px #163690, 0 10px 24px #060f254d;
+  font-size: 13px;
+  font-weight: 700;
+}
+.favorites {
   background: radial-gradient(ellipse at 92% 70%, #205466, transparent 56%), #121e36;
 }
-.favorites strong { color: #f3f7ff }
 .favorite-preview {
   grid-area: 1 / 2 / span 3;
   align-self: center;
@@ -193,7 +237,7 @@ h3 svg { width: 22px; height: 22px; flex: none }
 .shortcuts { display: grid; grid-template-columns: max-content 1fr; gap: 7px 14px; margin-block: 10px 15px }
 .shortcuts dt { font-weight: 700 }
 .shortcuts dd { white-space: nowrap }
-.instructions kbd { font: 700 12px 'Manrope Variable', sans-serif; border-radius: 5px; background: #ffffff17; box-shadow: inset 0 0 0 1px #ffffff20; padding: 1px 5px }
+.attachments kbd, .instructions kbd { font: 700 12px 'Manrope Variable', sans-serif; border-radius: 5px; background: #ffffff17; box-shadow: inset 0 0 0 1px #ffffff20; padding: 1px 5px }
 .instructions p { font-size: 13px; color: #becffd; text-wrap: pretty }
 .instructions p + p { margin-top: 8px }
 .keys {
@@ -274,8 +318,8 @@ h3 svg { width: 22px; height: 22px; flex: none }
   .update { padding: 18px 16px; border-radius: 16px }
   .update + .update { margin-top: 9px }
   h3 { font-size: 17px; gap: 8px }
-  .favorites { display: block }
-  .keys, .favorite-preview { display: none }
+  .attachments, .favorites { display: block }
+  .keys, .file-preview, .favorite-preview { display: none }
   .update > p { max-width: none }
   .actions { gap: 6px 14px; margin-top: 13px }
   .app { padding-right: 34% }

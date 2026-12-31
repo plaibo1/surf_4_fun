@@ -44,7 +44,10 @@ const modeLabel = computed(() => {
         </svg>
         <span id="noise-label">Шумоподавление</span>
         <ChevronDown class="chevron" aria-hidden="true" />
-        <span v-if="expanded && !pending" class="ml-auto text-[11px] font-semibold text-blue-300">Бета</span>
+        <span v-if="expanded && !pending"
+          class="mr-1.5 ml-auto shrink-0 rounded-full border border-blue-400/60! bg-blue-500/10 px-2 py-0.5 text-[11px] leading-4 font-semibold text-blue-300">
+          Бета
+        </span>
         <span v-else class="mode">{{ modeLabel }}</span>
       </button>
       <NoiseHelpDrawer v-if="expanded" />

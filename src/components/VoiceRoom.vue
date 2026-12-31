@@ -97,6 +97,7 @@ const {
   playSound,
   messages,
   sendMessage,
+  getAttachment,
   ticTacToeState,
   sendTicTacToeAction,
   coinFlipState,
@@ -526,7 +527,7 @@ onUnmounted(() => {
           :connected="isConnected" :active="activeSound" :deafened="isTotalMuted" @play="playSound" />
 
         <ChatPanel class="panel messages" :messages="messages" :my-id="myId" :connected="isConnected"
-          @send-message="sendMessage" />
+          :send-message="sendMessage" :get-attachment="getAttachment" />
       </div>
     </div>
   </main>

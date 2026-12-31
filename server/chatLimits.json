@@ -1,0 +1,9 @@
+{
+  "maxMessages": 50,
+  "maxFiles": 50,
+  "maxTotalBytes": 67108864,
+  "maxFileBytes": 5242880,
+  "maxTextLength": 4000,
+  "imageExtensions": ["png", "jpg", "jpeg", "gif", "webp"],
+  "documentExtensions": ["txt", "yaml", "yml", "json", "md", "csv", "log"]
+}

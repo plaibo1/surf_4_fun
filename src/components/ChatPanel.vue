@@ -1,45 +1,45 @@
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
-import Input from '@/components/ui/input/Input.vue'
-import Button from '@/components/ui/button/Button.vue'
-import { MessageSquare, Check, Copy, Swords, Send } from 'lucide-vue-next'
+import { shallowRef, watch, useTemplateRef } from 'vue'
+import { MessageSquare, Check, Copy, Paperclip, Swords } from 'lucide-vue-next'
 import { parseMessage } from '@/lib/utils'
-import type { ChatMessage } from '@/composables/useVoiceRoom'
+import type { ChatMessage, GetAttachment, SendMessage } from '@/composables/useChat'
+import ChatComposer from './ChatComposer.vue'
+import ChatFile from './ChatFile.vue'
 
 const props = defineProps<{
   messages: ChatMessage[]
   myId: string | null
   connected: boolean
+  sendMessage: SendMessage
+  getAttachment: GetAttachment
 }>()
 
-const emit = defineEmits<{
-  (e: 'sendMessage', text: string): void
-}>()
-
-const newMessage = ref('')
-const messagesContainer = ref<HTMLElement | null>(null)
-const copiedLink = ref<string | null>(null)
+const composer = useTemplateRef('composer')
+const messagesContainer = useTemplateRef('messagesContainer')
+const copiedLink = shallowRef<string | null>(null)
+const dragging = shallowRef(false)
 
 watch(
-  () => props.messages.length,
-  async () => {
-    await nextTick()
-    scrollToBottom()
-  }
+  () => props.messages[props.messages.length - 1]?.id,
+  () => {
+    const feed = messagesContainer.value
+    if (feed) feed.scrollTop = feed.scrollHeight
+  },
+  { flush: 'post' },
 )
 
-function scrollToBottom() {
-  if (messagesContainer.value) {
-    messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
-  }
+function dragOver(event: DragEvent) {
+  if (!event.dataTransfer?.types.includes('Files')) return
+  event.preventDefault()
+  dragging.value = true
 }
 
-async function onSendMessage() {
-  if (!props.connected || !newMessage.value.trim()) return
-  emit('sendMessage', newMessage.value)
-  newMessage.value = ''
-  await nextTick()
-  scrollToBottom()
+function drop(event: DragEvent) {
+  dragging.value = false
+  const file = event.dataTransfer?.files[0]
+  if (!file) return
+  event.preventDefault()
+  composer.value?.attach(file)
 }
 
 async function copyToClipboard(text: string) {
@@ -66,7 +66,10 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
 </script>
 
 <template>
-  <section class="chat" aria-labelledby="chat-title">
+  <section class="chat" aria-labelledby="chat-title" @dragover="dragOver" @drop="drop">
+    <div v-if="dragging" class="drop-target" @dragleave="dragging = false">
+      <Paperclip :size="24" /> Прикрепить файл
+    </div>
     <h2 id="chat-title" class="panel-heading">
       <MessageSquare aria-hidden="true" /> Чат
       <span v-if="messages.length" class="text-sm font-semibold text-slate-400">{{ messages.length }}</span>
@@ -92,8 +95,15 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
           <span v-if="msg.senderId !== myId" class="mb-1 ml-1 max-w-full truncate text-xs font-bold text-blue-300">
             {{ msg.senderName }}
           </span>
-          <div class="max-w-[94%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
-            :class="msg.senderId === myId ? 'rounded-br-sm bg-[#2357f2] text-white' : 'rounded-bl-sm bg-(--room-control)'">
+          <div class="max-w-[94%] rounded-[16px] text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+            :class="[
+              msg.senderId === myId ? 'rounded-br-sm bg-[#2357f2] text-white' : 'rounded-bl-sm bg-(--room-control)',
+              msg.attachment && !msg.attachment.expired ? 'px-2.5 pt-2.5 pb-1.5' : 'px-3.5 py-2.5',
+            ]">
+            <div v-if="msg.attachment" class="message-file" :class="{ 'mb-1': msg.text }">
+              <span v-if="msg.attachment.expired" class="text-xs opacity-80">Файл удалён</span>
+              <ChatFile v-else :file="msg.attachment" :get-attachment="getAttachment" />
+            </div>
             <template v-for="part in parseMessage(msg.text)" :key="part.id">
               <button v-if="part.isLink" type="button"
                 class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-black/20 px-1.5 py-0.5 align-middle hover:bg-black/35"
@@ -113,20 +123,29 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
       </div>
     </div>
 
-    <form class="flex items-center gap-1 rounded-2xl border border-(--room-border) bg-(--room-inset) p-1.5 focus-within:border-[#608cff]"
-      @submit.prevent="onSendMessage">
-      <Input id="chatMessageInput" name="message" autocomplete="off" aria-label="Сообщение" v-model="newMessage"
-        placeholder="Написать сообщение" class="min-w-0 flex-1 border-none shadow-none placeholder:text-[#9198a9] focus-visible:ring-0" />
-      <Button aria-label="Отправить сообщение" type="submit" size="icon"
-        class="size-9 shrink-0 rounded-[11px] bg-primary hover:bg-blue-500 disabled:bg-(--room-control) disabled:text-(--room-muted)"
-        :disabled="!connected || !newMessage.trim()">
-        <Send class="mr-0.5 size-4" />
-      </Button>
-    </form>
+    <ChatComposer ref="composer" :connected="connected" :send-message="sendMessage" />
   </section>
 </template>
 
 <style scoped>
-.chat { display: flex; flex-direction: column; padding: var(--pad) }
+.chat { display: flex; flex-direction: column; padding: var(--pad); position: relative; container-type: inline-size }
 .feed { flex: 1; position: relative; min-height: 92px; margin: 8px calc(-1 * var(--pad)) }
+.drop-target {
+  position: absolute;
+  inset: 8px;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border-radius: 16px;
+  border: 2px dashed #7da2ff;
+  background: #101933ed;
+  color: #b6ccff;
+  font-weight: 750;
+}
+.drop-target svg { pointer-events: none }
+@media (width < 800px) {
+  .feed:has(.message-file) { min-height: clamp(250px, 35dvh, 360px) }
+}
 </style>

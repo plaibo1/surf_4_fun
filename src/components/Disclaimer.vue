@@ -2,6 +2,7 @@
 import { useTemplateRef } from 'vue'
 import { ArrowUpRight, AudioLines, ChevronRight, ShieldCheck, Users, X } from 'lucide-vue-next'
 import roomLimits from '../../server/roomLimits.json'
+import chatLimits from '../../server/chatLimits.json'
 
 const about = useTemplateRef('about')
 </script>
@@ -36,7 +37,11 @@ const about = useTemplateRef('about')
       </p>
       <p>
         Имя и избранное сохраняются на твоём устройстве. Для подключения серверу нужны имя и название комнаты.
-        Последние 50 сообщений чата остаются в памяти сервера, пока в комнате есть участники.
+      </p>
+      <p>
+        Последние {{ chatLimits.maxMessages }} сообщений и вложения хранятся в памяти сервера и доступны всем,
+        кто входит в комнату. Когда все выходят, чат очищается. Если серверу не хватает места,
+        он удаляет самые старые файлы раньше.
       </p>
       <p>
         Если сохранить комнату в избранном и войти в неё, на главной будут видны имена участников.

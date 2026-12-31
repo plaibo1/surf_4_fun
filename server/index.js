@@ -3,6 +3,7 @@ import { createServer as createHttpsServer } from 'https'
 import { Server } from 'socket.io'
 import { generate } from 'selfsigned'
 
+import { createChat } from './chat.js'
 import { createFavoriteToken, favoritePresence, joinError } from './favoritePresence.js'
 import roomLimits from './roomLimits.json' with { type: 'json' }
 import soundboard from './soundboard.json' with { type: 'json' }
@@ -23,14 +24,15 @@ if (useHttps) {
 
 const io = new Server(httpServer, {
   cors: { origin: '*' },
+  // A 5 MiB file needs up to 6.7 MiB with base64 on polling transports.
+  maxHttpBufferSize: 8 * 1024 * 1024,
 })
 
 const rooms = new Map()
 const maxSoundsPerSecond = 15
 // Keep track of the highest volume record for each room
 const roomVolumeKings = new Map()
-// Store up to 50 messages per room
-const roomMessages = new Map()
+const chat = createChat(rooms, io.sockets.sockets)
 // Track streaming status for each socket id: { isVideoEnabled: boolean, isScreenSharing: boolean }
 const streamingStatuses = new Map()
 // Track mute status for each socket id: { isMuted: boolean, isTotalMuted: boolean }
@@ -81,7 +83,7 @@ io.on('connection', (socket) => {
       }))
 
     const currentKing = roomVolumeKings.get(roomId)
-    const messages = roomMessages.get(roomId) || []
+    const messages = chat.history(roomId)
     const sharedPlayerState = roomSharedPlayerStates.get(roomId)
     const ticTacToeState = roomTicTacToeStates.get(roomId)
     const coinFlipState = roomCoinFlipStates.get(roomId)
@@ -377,25 +379,7 @@ io.on('connection', (socket) => {
     }
   })
 
-  socket.on('send-message', ({ roomId, text }) => {
-    const list = roomMessages.get(roomId) || []
-    const message = {
-      id: Math.random().toString(36).slice(2, 9),
-      text,
-      senderId: socket.id,
-      senderName: socket.userName,
-      timestamp: Date.now()
-    }
-    
-    list.push(message)
-    // Keep only the last 50 messages
-    if (list.length > 50) {
-      list.shift()
-    }
-    roomMessages.set(roomId, list)
-
-    io.to(roomId).emit('new-message', message)
-  })
+  chat.register(socket)
 
   socket.on('new-volume-king', ({ roomId, volumeKing }) => {
     roomVolumeKings.set(roomId, volumeKing)
@@ -424,7 +408,7 @@ io.on('connection', (socket) => {
         if (room.size === 0) {
           rooms.delete(roomId)
           roomVolumeKings.delete(roomId)
-          roomMessages.delete(roomId)
+          chat.clear(roomId)
           roomSharedPlayerStates.delete(roomId)
           roomTicTacToeStates.delete(roomId)
           roomCoinFlipStates.delete(roomId)

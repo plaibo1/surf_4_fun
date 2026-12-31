@@ -63,7 +63,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
   const favoriteToken = shallowRef<string>();
   const error = ref<string | null>(null);
 
-  const { messages, setupChatListeners, sendMessage, clearMessages, setMessages } = useChat(socket, roomId);
+  const { messages, setupChatListeners, sendMessage, getAttachment, clearMessages, setMessages } = useChat(socket, roomId);
   const { playSound, activeSound, soundboardVolume } = useSoundboard(socket, isConnected, isTotalMuted, initAudioContext);
   const { sharedPlayerState, setupSharedPlayerListeners, sendPlayerCommand, clearPlayerState, setPlayerState } = useSharedPlayer(socket, roomId);
   const { ticTacToeState, setupTicTacToeListeners, sendTicTacToeAction, clearTicTacToeState, setTicTacToeState } = useTicTacToe(socket, roomId);
@@ -951,6 +951,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     join,
     leave,
     sendMessage,
+    getAttachment,
     playSound,
     activeSound,
     soundboardVolume,
