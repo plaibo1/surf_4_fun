@@ -3,6 +3,7 @@ import { createServer as createHttpsServer } from 'https'
 import { Server } from 'socket.io'
 import { generate } from 'selfsigned'
 
+import { createFavoriteToken, favoritePresence, joinError } from './favoritePresence.js'
 import roomLimits from './roomLimits.json' with { type: 'json' }
 import soundboard from './soundboard.json' with { type: 'json' }
 
@@ -47,7 +48,13 @@ const roomCoinFlipStates = new Map()
 const roomRpsStates = new Map()
 
 io.on('connection', (socket) => {
-  socket.on('join-room', async ({ roomId, userName, muteStatus }) => {
+  socket.on('join-room', async (payload) => {
+    const code = joinError(socket, payload)
+    if (code) {
+      socket.emit('join-error', { code })
+      return
+    }
+    const { roomId, userName, muteStatus } = payload
     const room = rooms.get(roomId) || new Set()
     if (room.size >= roomLimits.maxParticipants) {
       socket.emit('room-full')
@@ -56,7 +63,7 @@ io.on('connection', (socket) => {
     room.add(socket.id)
     rooms.set(roomId, room)
     socket.roomId = roomId
-    socket.userName = userName || `User ${socket.id.slice(0, 6)}`
+    socket.userName = userName?.trim() || `User ${socket.id.slice(0, 6)}`
     socket.join(roomId)
     
     // Initial status
@@ -65,7 +72,7 @@ io.on('connection', (socket) => {
 
     const roomSockets = await io.in(roomId).fetchSockets()
     const participants = roomSockets
-      .filter((s) => s.id !== socket.id)
+      .filter((s) => s.id !== socket.id && s.roomId === roomId)
       .map((s) => ({ 
         id: s.id, 
         userName: s.userName,
@@ -81,7 +88,8 @@ io.on('connection', (socket) => {
     const rpsState = roomRpsStates.get(roomId)
     
     socket.emit('joined', { 
-      yourId: socket.id, 
+      yourId: socket.id,
+      favoriteToken: createFavoriteToken(roomId),
       participants, 
       volumeKing: currentKing, 
       messages,
@@ -439,6 +447,9 @@ const PORT = process.env.PORT || 8000
 const protocol = useHttps ? 'https' : 'http'
 
 httpServer.on('request', (req, res) => {
+  if (req.url === '/api/favorites/presence') {
+    return favoritePresence(req, res, rooms, io.sockets.sockets)
+  }
   if (req.url === '/api/rooms' && req.method === 'GET') {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -454,9 +465,9 @@ httpServer.on('request', (req, res) => {
     const b64auth = (auth || '').split(' ')[1] || '';
     const [login, password] = Buffer.from(b64auth, 'base64').toString().split(':');
 
-    const expectedPassword = process.env.ADMIN_PASSWORD || 'jamalAndCoAdminPassJajaja123';
+    const expectedPassword = process.env.ADMIN_PASSWORD;
 
-    if (login !== 'admin' || password !== expectedPassword ) {
+    if (!expectedPassword || login !== 'admin' || password !== expectedPassword) {
       res.writeHead(401);
       res.end(JSON.stringify({ error: 'Unauthorized' }));
       return;
@@ -491,5 +502,5 @@ httpServer.on('request', (req, res) => {
 });
 
 httpServer.listen(PORT, () => {
-  console.log(`Signaling server on ${protocol}://localhost:${PORT}`)
+  console.log(`Signaling server on ${protocol}://localhost:${httpServer.address().port}`)
 })

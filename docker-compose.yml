@@ -7,6 +7,9 @@ services:
     environment:
       - PORT=8000
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env or in the deploy environment}
+      - FAVORITES_SECRET=${FAVORITES_SECRET:-}
+      # Only nginx is exposed. It overwrites X-Real-IP on both /api and /socket.io.
+      - TRUST_PROXY=1
     expose:
       - "8000"
     restart: unless-stopped

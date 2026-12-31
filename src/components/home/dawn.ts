@@ -24,7 +24,8 @@ export function mountDawn(canvas: HTMLCanvasElement, rider: HTMLElement, paused:
   function paint() {
     if (!width || !height || !pixels || !output) return
     const size = height / rows
-    const center = width < 650 ? 0.69 : width <= 950 ? 0.77 : 0.83
+    // On laptops the favorites row shares the top of the sky with the surfer.
+    const center = width < 650 ? 0.69 : width <= 950 ? 0.77 : width < 1600 ? 0.875 : 0.83
     const x = width * (center + 0.028 * Math.sin(0.78 * time - 0.8))
     if (touch && time - touch.start >= touchDuration) touch = null
 

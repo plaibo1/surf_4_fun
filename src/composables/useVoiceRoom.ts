@@ -59,7 +59,8 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
   const screenTrack = ref<MediaStreamTrack | null>(null);
   const isConnected = ref(false);
   const connectionLost = ref(false);
-  const roomFull = ref(false);
+  const joinFailure = ref<"full" | "invalid" | "rate-limited" | null>(null);
+  const favoriteToken = shallowRef<string>();
   const error = ref<string | null>(null);
 
   const { messages, setupChatListeners, sendMessage, clearMessages, setMessages } = useChat(socket, roomId);
@@ -391,7 +392,8 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
   async function join(rId: string, uName: string) {
     roomId.value = rId;
     userName.value = uName;
-    roomFull.value = false;
+    joinFailure.value = null;
+    favoriteToken.value = undefined;
     error.value = null;
     initAudioContext();
     try {
@@ -429,6 +431,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
       "joined",
       async ({
         yourId,
+        favoriteToken: token,
         participants: list,
         volumeKing: roomKing,
         messages: roomMessages,
@@ -438,6 +441,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
         rpsState: roomRpsState,
       }: {
         yourId: string;
+        favoriteToken?: string;
         participants: {
           id: string;
           userName: string;
@@ -451,7 +455,9 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
         coinFlipState?: typeof coinFlipState.value;
         rpsState?: typeof rpsState.value;
       }) => {
+        if (socket.value !== s) return;
         myId.value = yourId;
+        favoriteToken.value = token;
         connectionLost.value = false;
         isConnected.value = true;
         playJoinSound();
@@ -487,7 +493,12 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     );
 
     s.on("room-full", () => {
-      roomFull.value = true;
+      joinFailure.value = "full";
+      leave();
+    });
+
+    s.on("join-error", ({ code }: { code: "invalid" | "rate-limited" }) => {
+      joinFailure.value = code;
       leave();
     });
 
@@ -700,6 +711,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     participants.value.clear();
     stopTrackingSpeaking();
     myId.value = null;
+    favoriteToken.value = undefined;
     isConnected.value = false;
     isVideoEnabled.value = false;
     isScreenSharing.value = false;
@@ -928,7 +940,8 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     supportsStandard,
     isConnected,
     connectionLost,
-    roomFull,
+    joinFailure,
+    favoriteToken,
     error,
     messages,
     sharedPlayerState,

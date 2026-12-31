@@ -1,3 +1,6 @@
 {
-  "maxParticipants": 10
+  "maxParticipants": 10,
+  "maxRoomIdLength": 128,
+  "maxUserNameLength": 20,
+  "maxFavoriteBatch": 20
 }

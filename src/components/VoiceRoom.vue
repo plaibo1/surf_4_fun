@@ -35,7 +35,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ leave: [] }>()
 
-const { toggleFavorite, isFavorite } = useFavorites()
+const { toggleFavorite, isFavorite, rememberFavoriteToken } = useFavorites()
 const desktop = useDesktop()
 const newsOpen = ref(false)
 // Fail closed until the desktop settings arrive, including on a direct room link.
@@ -63,7 +63,8 @@ const {
   isVideoEnabled,
   currentFacingMode,
   isScreenSharing,
-  roomFull,
+  joinFailure,
+  favoriteToken,
   error,
   sharedPlayerState,
   join,
@@ -110,10 +111,21 @@ function showRoomError(title: string, description: string, duration: number) {
   })
 }
 
-watch(roomFull, (full) => {
-  if (!full) return
-  showRoomError('Комната заполнена',
-    `Все ${roomLimits.maxParticipants} мест заняты. Попробуйте войти позже.`, 7000)
+// A room can be starred on the home page or during the call.
+watch([() => isFavorite(props.roomId), favoriteToken], ([saved, token]) => {
+  if (saved && token) rememberFavoriteToken(props.roomId, token)
+})
+
+watch(joinFailure, (reason) => {
+  if (!reason) return
+  if (reason === 'full') {
+    showRoomError('Комната заполнена',
+      `Все ${roomLimits.maxParticipants} мест заняты. Попробуйте войти позже.`, 7000)
+  } else if (reason === 'rate-limited') {
+    showRoomError('Слишком много входов', 'Подождите несколько минут и попробуйте снова.', 7000)
+  } else {
+    showRoomError('Не удалось войти', 'Проверьте имя и название комнаты.', 7000)
+  }
   emit('leave')
 })
 
