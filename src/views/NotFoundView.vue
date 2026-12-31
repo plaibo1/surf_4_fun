@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
+import SurfLogo from '@/components/SurfLogo.vue'
 
 const router = useRouter()
 
@@ -14,12 +15,7 @@ function goHome() {
     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] bg-primary/10 blur-[100px] sm:blur-[120px] rounded-full pointer-events-none group-hover:scale-110 transition-transform duration-1000"></div>
 
     <div class="relative z-10 flex flex-col items-center text-center max-w-2xl">
-      <!-- Brand Header -->
-      <div class="flex items-center gap-4 mb-8 sm:mb-12">
-        <div class="w-12 h-12 bg-primary/10 rounded-[12px] flex items-center justify-center ring-1 ring-primary/20 shadow-xl overflow-hidden shrink-0">
-          <img src="/logo.webp" alt="Surf 4 Fun Logo" class="w-full h-full object-cover transform hover:scale-110 transition-transform duration-500" />
-        </div>
-      </div>
+      <div class="mb-8 text-xl sm:mb-12"><SurfLogo /></div>
       
       <h1 class="text-[120px] sm:text-[180px] font-black tracking-tighter leading-none mb-2 text-transparent bg-clip-text bg-gradient-to-b from-foreground to-foreground/20">
         404

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { ArrowDown, ArrowUpRight, AudioLines, ChevronDown, Download, Laptop, Monitor, Plus, RefreshCw } from 'lucide-vue-next'
+import { ArrowDown, ArrowUpRight, ChevronDown, Download, Laptop, Monitor, Plus, RefreshCw } from 'lucide-vue-next'
 import { PopoverRoot, PopoverTrigger, PopoverContent } from 'reka-ui'
 import '@fontsource-variable/manrope'
 import '@fontsource-variable/unbounded'
+import SurfLogo from '@/components/SurfLogo.vue'
 import JamalikDemo from '@/components/download/JamalikDemo.vue'
 import { useDesktopDownload } from '@/composables/useDesktopDownload'
 import { releasesUrl } from '../../desktop/src/releases'
@@ -51,7 +52,7 @@ onBeforeUnmount(() => { document.title = previousTitle })
     <div class="ocean">
       <header class="wrap flex items-center justify-between gap-4">
         <RouterLink class="brand" to="/" aria-label="Surf 4 Fun — на главную">
-          <AudioLines :stroke-width="3" aria-hidden="true" /> Surf 4 Fun
+          <SurfLogo />
         </RouterLink>
         <nav class="hidden items-center gap-9 md:flex" aria-label="На странице">
           <a v-if="!desktop" href="#platforms">Скачать</a>
@@ -155,7 +156,7 @@ onBeforeUnmount(() => { document.title = previousTitle })
       </section>
     </main>
     <footer class="wrap flex flex-wrap items-center justify-between gap-5">
-      <RouterLink to="/" class="brand"><AudioLines :stroke-width="3" aria-hidden="true" /> Surf 4 Fun</RouterLink>
+      <RouterLink to="/" class="brand" aria-label="Surf 4 Fun — на главную"><SurfLogo /></RouterLink>
       <RouterLink class="secondary" to="/">Войти в комнату <ArrowUpRight :size="18" /></RouterLink>
     </footer>
   </div>
@@ -174,15 +175,7 @@ onBeforeUnmount(() => { document.title = previousTitle })
   background: linear-gradient(transparent 90%, #080b26), url('@/assets/surf-night.webp') center bottom / 100% 100% no-repeat, #06074b;
 }
 header { height: 96px; font-size: 15px; font-weight: 750 }
-.brand {
-  display: inline-flex;
-  gap: .45em;
-  align-items: center;
-  font: 800 21px/1 var(--display);
-  letter-spacing: -.035em;
-  white-space: nowrap;
-}
-.brand svg { width: 1.65em; height: 1.65em; color: var(--sun); transform: skewX(-10deg) }
+.brand { display: inline-flex; font-size: 21px }
 .web-link, .primary, .secondary {
   display: inline-flex;
   align-items: center;
@@ -317,7 +310,7 @@ a, button, summary { cursor: pointer; touch-action: manipulation }
     background-image: linear-gradient(#060647 22%, transparent 54%, transparent 93%, #080b26), url('@/assets/surf-night.webp');
   }
   header { height: 78px; font-size: 13px }
-  .brand { font-size: clamp(15px, 4vw, 19px); gap: 6px }
+  .brand { font-size: clamp(15px, 4vw, 19px) }
   .web-link { min-height: 40px; padding: 0 13px; gap: 5px }
   .hero { display: flex; flex-direction: column; padding: 38px 0 65px; text-align: center }
   .eyebrow { font-size: 11px }

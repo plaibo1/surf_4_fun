@@ -5,6 +5,7 @@ import '@fontsource-variable/manrope'
 import '@fontsource-variable/unbounded'
 import { useDesktop } from '@/composables/useDesktop'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
+import SurfLogo from '@/components/SurfLogo.vue'
 import WhatsNew from '@/components/WhatsNew.vue'
 import ProductIcon from '@/components/download/ProductIcon.vue'
 import { chromeExtensionUrl, downloadLabel } from '@/components/download/products'
@@ -54,10 +55,7 @@ function touchClouds(event?: MouseEvent) {
 <template>
   <main class="entry" lang="ru">
     <header>
-      <div class="brand">
-        <img src="@/assets/jamalik.svg" alt="" width="46" height="46" />
-        <span>Surf<span class="accent">4</span>Fun</span>
-      </div>
+      <SurfLogo class="brand" />
       <div class="tools">
         <WhatsNew home />
         <DesktopSettingsButton v-if="desktop" />
@@ -115,20 +113,15 @@ function touchClouds(event?: MouseEvent) {
 .entry :deep(:is(button, a)) { cursor: pointer }
 .entry :deep(:is(button, a):focus-visible) { outline: 2px solid #78a7ff; outline-offset: 3px }
 .entry :deep(svg) { flex-shrink: 0 }
-header, .brand, .tools, .tools a { display: flex; align-items: center }
+header, .tools, .tools a { display: flex; align-items: center }
 header {
   height: clamp(82px, 7cqw, 114px);
   flex-shrink: 0;
   justify-content: space-between;
   padding-inline: var(--gutter);
 }
-.brand {
-  gap: 9px;
-  font: 800 clamp(18px, 1.64cqw, 29px)/1 'Unbounded Variable', sans-serif;
-  letter-spacing: -.045em;
-}
-.brand img { width: clamp(37px, 3.2cqw, 58px); height: auto; transform: rotate(-8deg) }
-.accent, h1 em { color: var(--action) }
+.brand { font-size: clamp(18px, 1.64cqw, 29px) }
+h1 em { color: var(--action) }
 .tools { gap: 12px; font-size: 14px; letter-spacing: -.01em }
 .tools a {
   justify-content: center;
@@ -223,8 +216,6 @@ canvas {
 }
 .entry .cloud-touch:focus-visible { outline-offset: -4px }
 @media (prefers-reduced-motion: no-preference) {
-  .brand img { transition: transform .35s }
-  .brand:hover img { transform: rotate(9deg) translateY(-2px) }
   .tools a, .tools svg { transition: transform .2s, filter .2s, border-color .2s }
   .extension:hover .product-icon { transform: rotate(30deg) }
   .extension:hover .action-icon { transform: translate(2px, -2px) }
@@ -248,8 +239,7 @@ canvas {
   .tools { gap: 9px }
   .tools a { width: 39px; height: 39px; padding: 0 }
   .tools a span { display: none }
-  .brand { gap: 6px; font-size: 17px }
-  .brand img { width: 35px }
+  .brand { font-size: 17px }
   h1 { font-size: 7.55cqw }
 }
 @container (max-width: 649px) {
@@ -271,6 +261,5 @@ canvas {
 }
 @container (max-width: 345px) {
   .brand { font-size: 15px }
-  .brand img { width: 29px }
 }
 </style>
