@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import JamalikAvatar from '@/components/download/JamalikAvatar.vue'
-import Slider from '@/components/ui/slider/Slider.vue'
-import { HeadphoneOff, MicOff, Mic, Link2, Check } from 'lucide-vue-next'
-import type { Participant } from '@/composables/useVoiceRoom'
+import ParticipantRow from '@/components/ParticipantRow.vue'
+import { Link2, Check } from 'lucide-vue-next'
+import type { RoomParticipant } from '@/composables/useVoiceRoom'
 
 const props = defineProps<{
-  participants: (Participant & { isSpeaking: boolean; audioLevel: number })[]
+  participants: RoomParticipant[]
   copied: boolean
+  tiles: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,21 +30,9 @@ onBeforeUnmount(() => window.clearTimeout(sleepTimer))
 </script>
 
 <template>
-  <ul v-if="participants.length" class="peers">
-    <li v-for="p in participants" :key="p.id" class="flex items-center gap-3">
-      <div class="grid size-10 shrink-0 place-items-center rounded-[14px] bg-(--room-hover) font-extrabold text-slate-100"
-        :class="{ 'ring-2 ring-emerald-400': p.isSpeaking }"
-        :style="{ transform: 'scale(' + (1 + p.audioLevel * 0.1) + ')' }">
-        {{ p.userName.charAt(0).toUpperCase() }}
-      </div>
-      <span class="min-w-0 flex-1 truncate text-sm font-bold" :title="p.userName">{{ p.userName }}</span>
-      <HeadphoneOff v-if="p.muteStatus?.isTotalMuted" aria-label="Звук отключён" class="size-4 shrink-0 text-rose-400" />
-      <MicOff v-else-if="p.muteStatus?.isMuted" aria-label="Микрофон выключен" class="size-4 shrink-0 text-rose-400" />
-      <Mic v-else aria-label="Микрофон включён" class="size-4 shrink-0" :class="p.isSpeaking ? 'text-emerald-300' : 'text-slate-400'" />
-      <Slider :aria-label="'Громкость ' + p.userName" :model-value="[p.volume]" class="w-[28%]"
-        @update:model-value="emit('setVolume', p.id, $event[0] ?? 100)" />
-      <span class="w-9 text-right text-xs text-(--room-muted) tabular-nums">{{ p.volume }}%</span>
-    </li>
+  <ul v-if="participants.length" class="peers" :class="{ tiles }">
+    <ParticipantRow v-for="peer in participants" :key="peer.id" :peer="peer" :class="{ tile: tiles }"
+      @set-volume="emit('setVolume', peer.id, $event)" />
   </ul>
 
   <div v-else class="waiting">
@@ -63,9 +52,24 @@ onBeforeUnmount(() => window.clearTimeout(sleepTimer))
 </template>
 
 <style scoped>
-.peers { min-height: min(var(--list-height), 90px); max-height: max(30dvh, 190px); overflow-y: auto }
-.peers li { margin-inline: 5px; padding: 10px 6px }
-.peers li + li { border-top: 1px solid #ffffff0f }
+.peers {
+  display: grid;
+  grid-auto-rows: max-content;
+  gap: 3px;
+  max-height: max(30dvh, 190px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.tiles {
+  gap: clamp(6px, 1.8cqw, 12px);
+  grid-template-columns: repeat(auto-fit, minmax(max(104px, 30%), 1fr));
+  max-height: 320px;
+}
+.tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+@container (width < 460px) {
+  .tiles { max-height: 268px }
+}
 .waiting {
   min-height: var(--list-height);
   position: relative;

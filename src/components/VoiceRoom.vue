@@ -18,11 +18,12 @@ import ProductIcon from '@/components/download/ProductIcon.vue'
 import WhatsNew from '@/components/WhatsNew.vue'
 import { keyLabel, useDesktop } from '@/composables/useDesktop'
 import {
-  ArrowUpRight, Check, Copy, Crown, Ear, Gamepad2, Hash, HeadphoneOff, Headphones, LogOut, Mic, MicOff,
+  ArrowUpRight, Check, Copy, Crown, Ear, Gamepad2, Hash, HeadphoneOff, Headphones, LayoutGrid, List, LogOut, Mic, MicOff,
   Monitor, PlayCircle, RefreshCw, SlidersHorizontal, Square, Star, TriangleAlert, UserPlus, Users, Video, X,
 } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
+import ParticipantAvatar from '@/components/ParticipantAvatar.vue'
 import ParticipantList from '@/components/ParticipantList.vue'
 import VideoStreamGrid from '@/components/VideoStreamGrid.vue'
 import GamesPanel from '@/components/GamesPanel.vue'
@@ -136,6 +137,7 @@ const shortcutState = computed(() => {
   if (isTotalMuted.value) return 'deafened'
   return isMuted.value ? 'muted' : 'live'
 })
+const speaking = computed(() => shortcutState.value === 'live' && isLocalSpeaking.value)
 
 desktop?.bindRoom(isConnected, shortcutState, onMicShortcut, held => {
   const settings = desktop.info.value?.settings
@@ -191,7 +193,8 @@ watch(() => sharedPlayerState.value.url, (newUrl) => {
   if (newUrl) isSharedPlayerVisible.value = true
 })
 
-const viewMode = ref<'grid' | 'row'>('grid')
+const participantTiles = ref(false)
+const videoLayout = ref<'grid' | 'row'>('grid')
 
 const copiedLink = ref<string | null>(null)
 const currentUrl = window.location.href
@@ -322,11 +325,25 @@ onUnmounted(() => {
               <Users aria-hidden="true" /> Участники
               <span class="text-sm font-semibold text-slate-400 tabular-nums">{{ participants.length + 1 }}/{{ roomLimits.maxParticipants }}</span>
             </h2>
-            <span role="status" class="flex items-center gap-2 text-xs font-semibold"
-              :class="isConnected ? 'text-emerald-300' : 'text-slate-400'">
-              <span class="size-1.5 rounded-full bg-current"></span>
-              {{ isConnected ? 'На связи' : connectionLost || error ? 'Нет связи' : 'Подключение' }}
-            </span>
+            <div class="flex items-center gap-3">
+              <span role="status" class="flex items-center gap-2 text-xs font-semibold"
+                :class="isConnected ? 'text-emerald-300' : 'text-slate-400'">
+                <span class="size-1.5 rounded-full bg-current"></span>
+                <span class="@max-[365px]:sr-only">
+                  {{ isConnected ? 'На связи' : connectionLost || error ? 'Нет связи' : 'Подключение' }}
+                </span>
+              </span>
+              <div class="participant-layout" role="group" aria-label="Вид участников">
+                <button type="button" aria-label="Список" title="Список участников"
+                  :aria-pressed="!participantTiles" @click="participantTiles = false">
+                  <List aria-hidden="true" />
+                </button>
+                <button type="button" aria-label="Плитки" title="Участники плитками"
+                  :aria-pressed="participantTiles" @click="participantTiles = true">
+                  <LayoutGrid aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
 
           <div v-if="showCapacityWarning"
@@ -346,22 +363,30 @@ onUnmounted(() => {
             <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ error }}
           </div>
 
+          <ParticipantList v-if="participants.length || !hasStage"
+            :participants="participants" :tiles="participantTiles" :copied="copiedLink === currentUrl"
+            @set-volume="setVolume" @copy-link="copyToClipboard(currentUrl)" />
+
+          <div v-if="volumeKing" class="flex items-center gap-2 text-xs text-amber-200">
+            <Crown aria-hidden="true" class="size-4 shrink-0" />
+            <span class="truncate font-bold">Volume King · {{ volumeKing.name }}</span>
+            <span class="tabular-nums">{{ Math.round(volumeKing.maxVolume + 100) }}%</span>
+          </div>
+
           <div class="local">
-            <div class="flex min-w-0 items-center gap-3">
-              <span class="avatar" aria-hidden="true" :class="{ speaking: isLocalSpeaking }"
-                :style="{ transform: 'scale(' + (1 + localAudioLevel * .1) + ')' }">
-                {{ userName.charAt(0).toUpperCase() }}
-              </span>
+            <div class="local-controls flex min-w-0 items-center gap-3">
+              <ParticipantAvatar class="avatar" :name="userName" :speaking="speaking"
+                :style="{ '--level': speaking ? localAudioLevel : 0 }" />
               <div class="min-w-0 flex-1">
                 <h3 class="flex items-center gap-2 font-extrabold">
                   <span class="truncate" :title="userName">{{ userName }}</span>
-                  <span class="text-xs font-medium text-(--room-muted)">Вы</span>
+                  <span class="text-xs font-semibold text-(--room-muted)">Вы</span>
                 </h3>
                 <div class="mt-0.5 text-xs font-semibold text-(--room-muted)">
                   <span v-if="!hasMicrophone && error" role="alert" class="text-rose-300">{{ error }}</span>
                   <span v-else-if="!hasMicrophone">Нет микрофона</span>
                   <span v-else-if="checking" class="text-sky-300">Проверка</span>
-                  <span v-else-if="isTotalMuted" class="text-rose-300">Звук выключен</span>
+                  <span v-else-if="isTotalMuted">Звук выключен</span>
                   <button v-else-if="pushToTalk && talkShortcut && isMuted && !isTotalMuted" type="button" aria-haspopup="dialog"
                     class="cursor-pointer rounded text-left text-blue-300 hover:underline focus-visible:outline-blue-300"
                     :title="localTalkOnly ? 'Клавиша работает только в окне Surf 4 Fun. Настроить работу в фоне' : 'Настроить клавишу Push-to-talk'"
@@ -369,8 +394,8 @@ onUnmounted(() => {
                     Удерживайте <strong>{{ talkShortcut }}</strong>
                     <TriangleAlert v-if="localTalkOnly" class="inline size-3.5 text-amber-300" aria-label="Только в окне приложения" />
                   </button>
-                  <span v-else-if="isMuted" class="text-rose-300">Микрофон выключен</span>
-                  <span v-else-if="isConnected" class="text-emerald-300">Вас слышно</span>
+                  <span v-else-if="isMuted">Микрофон выключен</span>
+                  <span v-else-if="isConnected" :class="{ 'text-emerald-300': speaking }">Микрофон включён</span>
                   <span v-else>Нет связи</span>
                 </div>
               </div>
@@ -393,7 +418,7 @@ onUnmounted(() => {
                   <Mic v-if="shortcutState === 'live'" aria-hidden="true" />
                   <MicOff v-else aria-hidden="true" />
                 </span>
-                <button v-else type="button" class="mic-action" :class="isMuted ? 'muted' : 'live'"
+                <button v-else type="button" class="mic-action" :class="{ muted: isMuted, live: shortcutState === 'live' }"
                   :disabled="checking || !hasMicrophone" :aria-pressed="isMuted" :data-s4f-mic="shortcutState"
                   title="Микрофон (M)" aria-label="Включить/выключить микрофон"
                   @s4f-toggle-mic="onMicShortcut" @click="toggleRoomMic()">
@@ -438,16 +463,6 @@ onUnmounted(() => {
             <p v-if="noiseNotice" role="status" class="mt-2 text-xs text-amber-300">{{ noiseNotice }}</p>
           </div>
 
-          <ParticipantList v-if="participants.length || (!hasStage && !micSettingsOpen)"
-            :participants="participants" :copied="copiedLink === currentUrl"
-            @set-volume="setVolume" @copy-link="copyToClipboard(currentUrl)" />
-
-          <div v-if="volumeKing" class="flex items-center gap-2 text-xs text-amber-200">
-            <Crown aria-hidden="true" class="size-4 shrink-0" />
-            <span class="truncate font-bold">Volume King · {{ volumeKing.name }}</span>
-            <span class="tabular-nums">{{ Math.round(volumeKing.maxVolume + 100) }}%</span>
-          </div>
-
           <div class="activities">
             <button type="button" aria-label="Демонстрация экрана" :disabled="desktop && !isConnected"
               :aria-pressed="isScreenSharing" @click="toggleScreenShare">
@@ -477,7 +492,7 @@ onUnmounted(() => {
         <div v-if="hasStage" class="stage">
           <VideoStreamGrid
             v-if="hasVideo"
-            v-model:view-mode="viewMode"
+            v-model:view-mode="videoLayout"
             :my-stream="myStream"
             :participants="participants"
             :is-shared-player-visible="isSharedPlayerVisible"
@@ -586,25 +601,50 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
 .room :deep(.panel-heading) { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -.025em }
 .room :deep(.panel-heading svg) { width: 20px; height: 20px; color: var(--room-muted) }
 .people { display: flex; flex-direction: column; padding: var(--pad); gap: clamp(12px, 2dvh, 18px) }
+.participant-layout {
+  display: flex;
+  padding: 3px;
+  gap: 2px;
+  margin-block: -5px;
+  border-radius: 12px;
+  background: var(--room-inset);
+  box-shadow: inset 0 0 0 1px var(--room-border);
+}
+.participant-layout button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--room-muted);
+}
+.participant-layout svg { width: 17px; height: 17px }
+.participant-layout button:hover { color: white }
+.participant-layout button[aria-pressed=true] {
+  color: #fff;
+  background: var(--room-hover);
+  box-shadow: inset 0 0 0 1px var(--room-border);
+}
 .messages { grid-column: 2; grid-row: 1 / 3 }
 .sounds { grid-column: 1; grid-row: 2 }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; gap: var(--gap); min-width: 0; align-self: start }
-.local { padding: clamp(10px, 2.2cqw, 14px); border-radius: 17px; background: #1a1e29; border: 1px solid var(--room-border) }
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  font: 750 19px/1 'Unbounded Variable', sans-serif;
-  color: #dce8ff;
-  background: #203c85;
-  border: 1px solid #4777e6;
-  border-radius: 15px;
+.local {
+  margin-top: auto;
+  padding: clamp(9px, 2cqw, 12px);
+  border-radius: 17px;
+  background: var(--room-inset);
+  border: 1px solid var(--room-border);
 }
-.avatar.speaking { outline: 2px solid #54e6b1; outline-offset: 2px }
-.mic-actions { display: flex; align-items: center; gap: 7px }
-.mic-action { height: 41px; width: 41px; color: #eef0f6; background: var(--room-hover) }
+.avatar {
+  --avatar-radius: 37.5%;
+  font-family: 'Unbounded Variable', sans-serif;
+  font-weight: 700;
+  color: #e3ebff;
+  background: linear-gradient(145deg, #375fc2, #223b78);
+  box-shadow: inset 0 0 0 1px #91baff40;
+}
+.mic-actions { display: flex; align-items: center; gap: 6px }
+.mic-action { height: 40px; width: 40px; color: #d7dbe6; background: var(--room-control) }
 .mic-action svg { width: 19px; height: 19px }
 .mic-action[aria-expanded=true] { box-shadow: inset 0 0 0 1px #8eafff; background: #294475 }
 .mic-action:disabled, .activities button:disabled { opacity: .5 }
@@ -624,9 +664,9 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
 @media (prefers-reduced-motion: no-preference) {
   .extension svg { transition: transform .2s }
   .extension:hover svg:first-child { transform: rotate(30deg) }
-  .mic-action, .room-action, .icon-action, .activities button { transition: transform .14s, background-color .18s, filter .18s }
+  .mic-action, .room-action, .icon-action, .activities button, .participant-layout button { transition: transform .14s, background-color .18s, filter .18s }
   .room-action:active, .icon-action:active, .activities button:active:enabled, .mic-action:active:enabled { transform: scale(.96) }
-  .avatar { transition: transform 75ms }
+  .avatar.speaking { scale: calc(1 + var(--level) * .06); transition: scale 80ms }
 }
 @media (height < 820px) and (width >= 800px) {
   .room { --list-height: clamp(110px, 100dvh - 590px, 175px); --gap: 14px; --pad: 16px }
@@ -648,16 +688,17 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
 @container (width < 516px) {
   .activities { gap: 6px }
   .activities button { flex-direction: column; min-height: 56px; gap: 4px; font-size: clamp(10px, 3cqw, 12px) }
-  .avatar { width: 38px; height: 38px; font-size: 16px; border-radius: 12px }
   .mic-actions { gap: 4px }
   .mic-action { height: 36px; width: 36px; border-radius: 11px }
   .mic-action svg { width: 17px; height: 17px }
 }
 @container (width < 390px) {
-  .local:has([role=switch]) .avatar { display: none }
+  .local-controls:has([role=switch]) { flex-wrap: wrap }
+  .mic-actions:has([role=switch]) { width: 100%; justify-content: flex-end }
 }
 @container (width < 320px) {
-  .avatar { display: none }
+  .local-controls { gap: 8px }
+  .avatar { width: 32px; font-size: 14px }
 }
 @media (width < 800px) {
   .room { --pad: 14px; --gap: 12px; --list-height: 94px }

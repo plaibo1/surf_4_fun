@@ -45,13 +45,13 @@ const value = computed({
     <SliderTrack
       class="relative h-1 w-full grow overflow-hidden rounded-full bg-[#394159]"
     >
-      <SliderRange class="absolute h-full bg-[#5687ff]" />
+      <SliderRange class="absolute h-full bg-[var(--slider-fill,#5687ff)] motion-safe:transition-colors" />
     </SliderTrack>
     <SliderThumb
       v-for="(_, i) in modelValue"
       :key="i"
       :aria-label="ariaLabel"
-      class="block size-3.5 rounded-full bg-white shadow transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+      class="block size-[var(--slider-thumb-size,0.875rem)] rounded-full bg-white shadow motion-safe:transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
     />
   </SliderRoot>
 </template>

@@ -33,6 +33,7 @@ export interface Participant {
   audioElement?: HTMLAudioElement;
 }
 
+export type RoomParticipant = Participant & { isSpeaking: boolean; audioLevel: number };
 export type { ChatMessage };
 
 export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false) }: {
@@ -71,7 +72,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
 
 
 
-  const participantList = computed(() =>
+  const participantList = computed<RoomParticipant[]>(() =>
     Array.from(participants.value.values()).map((p) => ({
       ...p,
       volume: getVolume(p.id),
