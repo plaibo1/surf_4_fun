@@ -1,6 +1,7 @@
 node_modules
 desktop/**
 !desktop/src/accelerators.ts
+!desktop/src/chromeExtension.ts
 !desktop/src/releases.ts
 !desktop/src/talkSounds.ts
 !desktop/ui/indicator.css

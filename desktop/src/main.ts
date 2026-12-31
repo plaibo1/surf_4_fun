@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { DesktopInfo, DesktopSettings, RoomStatus } from '../../src/desktop-contract'
 import { usesKeyMonitor } from './accelerators'
+import { chromeExtensionUrl } from './chromeExtension'
 import { createOverlay } from './overlay'
 import { installPermissions } from './permissions'
 import { defaults, overlayStyles, readPreferences, savePreferences, validPatch, validStatus } from './settings'
@@ -218,6 +219,10 @@ function start() {
   window.on('blur', syncShortcut)
   ipc.on('desktop:preview', event => { if (trusted(event)) overlay.preview() })
   ipc.on('desktop:move', event => { if (trusted(event)) overlay.move() })
+  ipc.handle('desktop:open-chrome-extension', event => {
+    if (!trusted(event)) throw new Error('Untrusted desktop frame')
+    return shell.openExternal(chromeExtensionUrl)
+  })
   ipc.on('desktop:updates', event => { if (trusted(event)) void updates.check(true) })
 
   const resetRoom = () => {

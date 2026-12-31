@@ -65,13 +65,13 @@ function toggleFullscreen(event: Event) {
 </script>
 
 <template>
-  <div class="flex flex-col w-full h-full space-y-4">
+  <div class="panel flex w-full flex-col gap-3 p-[var(--pad)]">
     <!-- Header -->
     <div class="flex items-center justify-between px-1 shrink-0">
-      <h3 class="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+      <h2 class="panel-heading">
         <VideoIcon class="w-4 h-4" />
         Трансляция
-      </h3>
+      </h2>
       <div class="flex items-center bg-white/5 p-1 rounded-[14px] border border-white/10">
         <Button aria-label="Вид сеткой" variant="ghost" size="icon" class="h-7 w-7 rounded-[10px] transition-all"
           :class="viewMode === 'grid' ? 'bg-black/60 shadow-sm text-primary' : 'text-muted-foreground hover:text-white'" 
@@ -87,7 +87,7 @@ function toggleFullscreen(event: Event) {
     </div>
 
     <!-- Main Container -->
-    <div class="flex-1 bg-black/40 border border-white/10 backdrop-blur-md rounded-[24px] p-2 sm:p-4 shadow-2xl relative flex flex-col min-h-0">
+    <div class="relative flex min-h-0 flex-1 flex-col">
       
       <!-- Video Grid -->
       <div class="flex-1 overflow-y-auto scroll-smooth transition-all duration-500 h-full"
@@ -95,7 +95,7 @@ function toggleFullscreen(event: Event) {
         
         <!-- SharedPlayer -->
         <div v-if="isSharedPlayerVisible" :class="viewMode === 'grid' ? 'col-span-1 lg:col-span-2' : ''"
-          class="aspect-video w-full rounded-[16px] overflow-hidden border border-white/10">
+          class="aspect-video min-h-[260px] w-full rounded-[16px] overflow-hidden border border-white/10">
           <SharedPlayer :state="sharedPlayerState" @command="(cmd) => emit('sendPlayerCommand', cmd)" />
         </div>
 

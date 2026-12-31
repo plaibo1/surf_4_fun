@@ -22,6 +22,7 @@ if (process.isMainFrame && location.origin === origin) {
     onOpenSettings: callback => subscribe('desktop:settings', callback),
     previewOverlay: () => ipcRenderer.send('desktop:preview'),
     moveOverlay: () => ipcRenderer.send('desktop:move'),
+    openChromeExtension: () => ipcRenderer.invoke('desktop:open-chrome-extension'),
     checkUpdates: () => ipcRenderer.send('desktop:updates'),
   }
   contextBridge.exposeInMainWorld('surfDesktop', desktop)

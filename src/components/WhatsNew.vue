@@ -1,29 +1,19 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
-import { ArrowUpRight, ChevronDown, Copy, Megaphone, RefreshCw, Sparkle, Star, X } from 'lucide-vue-next'
+import { ArrowUpRight, AudioLines, ChevronDown, Copy, Megaphone, RefreshCw, Sparkle, X } from 'lucide-vue-next'
 import {
   CollapsibleContent, CollapsibleRoot, CollapsibleTrigger,
   DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
 } from 'reka-ui'
-import { toast } from 'vue-sonner'
 import { useDesktop } from '@/composables/useDesktop'
+import ChromeExtensionLink from './download/ChromeExtensionLink.vue'
 import ProductIcon from './download/ProductIcon.vue'
-import { chromeExtensionUrl, downloadLabel, platform } from './download/products'
+import { downloadLabel, platform } from './download/products'
 
 const JamalikDemo = defineAsyncComponent(() => import('./download/JamalikDemo.vue'))
 defineProps<{ home?: boolean }>()
 const open = defineModel<boolean>('open', { default: false })
 const desktop = useDesktop()
-
-// The desktop client blocks external windows.
-async function copyExtensionLink() {
-  try {
-    await navigator.clipboard.writeText(chromeExtensionUrl)
-    toast.success('Ссылка скопирована. Открой её в Chrome на компьютере.')
-  } catch {
-    toast.error('Не удалось скопировать ссылку')
-  }
-}
 </script>
 
 <template>
@@ -52,13 +42,10 @@ async function copyExtensionLink() {
             <h3><ProductIcon product="chrome" />Расширение для Chrome</h3>
             <p>Включай и выключай микрофон в Surf4Fun, не выходя из игры.</p>
             <div class="actions">
-              <button v-if="desktop" class="install" type="button" @click="copyExtensionLink">
-                <Copy :size="15" aria-hidden="true" /> Скопировать ссылку
-              </button>
-              <a v-else class="install" :href="chromeExtensionUrl" target="_blank" rel="noopener noreferrer">
-                Установить <ArrowUpRight :size="16" aria-hidden="true" />
-                <span class="sr-only">расширение в Chrome Web Store (откроется в новой вкладке)</span>
-              </a>
+              <ChromeExtensionLink v-slot="{ copyOnly }" class="install" label="Установить расширение для Chrome">
+                <template v-if="copyOnly"><Copy :size="15" aria-hidden="true" /> Скопировать ссылку</template>
+                <template v-else>Установить <ArrowUpRight :size="16" aria-hidden="true" /></template>
+              </ChromeExtensionLink>
               <CollapsibleTrigger class="how">Как пользоваться <ChevronDown :size="16" aria-hidden="true" /></CollapsibleTrigger>
             </div>
             <CollapsibleContent class="instructions">
@@ -94,9 +81,15 @@ async function copyExtensionLink() {
             </a>
           </article>
 
-          <article class="update rooms">
-            <h3><Star class="text-blue-300" />Быстрый вход в комнату</h3>
-            <p>Вставь ссылку в поле «Комната» или нажми на кубики для случайного названия. Звезда добавит комнату в избранное.</p>
+          <article class="update sounds">
+            <h3><AudioLines class="text-blue-300" aria-hidden="true" />Панель звуков</h3>
+            <p>Нажми «Браво», и вся комната услышит аплодисменты. Нажми ещё раз, чтобы запустить звук заново. Ползунок меняет громкость эффектов только у тебя.</p>
+            <div class="sound-preview" aria-hidden="true">
+              <img src="@/assets/sounds/victory.svg" alt="" />
+              <img src="@/assets/sounds/applause.svg" alt="" class="playing" />
+              <img src="@/assets/sounds/horn.svg" alt="" />
+              <img src="@/assets/sounds/crickets.svg" alt="" />
+            </div>
           </article>
         </div>
       </DialogContent>
@@ -212,19 +205,25 @@ h3 svg { width: 22px; height: 22px; flex: none }
   font-size: 13px;
 }
 .app-link:hover { background: #ffdc77 }
-.rooms { background: #171d31 }
-.rooms::before {
-  content: '';
+.sounds { background: radial-gradient(ellipse at 82% 55%, #263c77, transparent 56%), #141c32 }
+.sound-preview {
   position: absolute;
-  z-index: -1;
-  inset: 0 0 0 auto;
-  width: 300px;
-  background: url('@/assets/room-dawn.webp') right center / cover no-repeat;
-  mask-image:
-    linear-gradient(to right, transparent, #0001 16%, #0006 38%, #000d 58%, #000 72%),
-    linear-gradient(transparent, #000 22%, #000 73%, transparent);
-  mask-composite: intersect;
+  top: 50%;
+  right: 9%;
+  transform: translateY(-50%) rotate(-9deg);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
 }
+.sound-preview img {
+  width: 46px;
+  padding: 9px;
+  image-rendering: pixelated;
+  border-radius: 12px;
+  background: linear-gradient(#384b75, #202c49);
+  box-shadow: inset 0 1px 2px #ffffff38, 0 4px #0e162a;
+}
+.sound-preview .playing { background: #326aff; box-shadow: inset 0 1px 2px #ffffff70, 0 3px #183da3, 0 0 18px #326aff80 }
 @media (prefers-reduced-motion: no-preference) {
   .news[data-state=open] { animation: arrive .22s ease-out }
   .how svg { transition: transform .2s }
@@ -245,7 +244,12 @@ h3 svg { width: 22px; height: 22px; flex: none }
   .actions { gap: 6px 14px; margin-top: 13px }
   .app { padding-right: 34% }
   .app-link { margin-top: 13px }
-  .rooms::before { opacity: .16 }
+  .sound-preview { top: 16px; right: 16px; display: flex; gap: 5px; transform: none }
+  .sound-preview img { width: 24px; padding: 0; background: none; box-shadow: none; border-radius: 0 }
+  .sound-preview .playing { background: none; box-shadow: none }
+}
+@media (max-width: 364px) {
+  .sound-preview img:not(.playing) { display: none }
 }
 @media (max-width: 460px) {
   .app {

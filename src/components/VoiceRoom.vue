@@ -6,22 +6,26 @@ import RoomToast from './RoomToast.vue'
 import { useVoiceRoom } from '@/composables/useVoiceRoom'
 import roomLimits from '../../server/roomLimits.json'
 import Button from '@/components/ui/button/Button.vue'
-import Card from '@/components/ui/card/Card.vue'
-import CardContent from '@/components/ui/card/CardContent.vue'
+import SurfLogo from '@/components/SurfLogo.vue'
+import Soundboard from '@/components/Soundboard.vue'
 import NoiseModePicker from '@/components/NoiseModePicker.vue'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
 import RoomMicMode from '@/components/desktop/RoomMicMode.vue'
 import AboutAppButton from '@/components/download/AboutAppButton.vue'
+import ChromeExtensionLink from '@/components/download/ChromeExtensionLink.vue'
 import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
+import ProductIcon from '@/components/download/ProductIcon.vue'
 import WhatsNew from '@/components/WhatsNew.vue'
 import { keyLabel, useDesktop } from '@/composables/useDesktop'
-import { Ear, Square, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
+import {
+  ArrowUpRight, Check, Copy, Crown, Ear, Gamepad2, Hash, HeadphoneOff, Headphones, LogOut, Mic, MicOff,
+  Monitor, PlayCircle, RefreshCw, SlidersHorizontal, Square, Star, TriangleAlert, UserPlus, Users, Video, X,
+} from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
 import ParticipantList from '@/components/ParticipantList.vue'
 import VideoStreamGrid from '@/components/VideoStreamGrid.vue'
 import GamesPanel from '@/components/GamesPanel.vue'
-import { Gamepad2, TriangleAlert, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   roomId: string
@@ -84,6 +88,9 @@ const {
   noiseNotice,
   supportsStandard,
   setNoiseMode,
+  activeSound,
+  soundboardVolume,
+  playSound,
   messages,
   sendMessage,
   ticTacToeState,
@@ -157,6 +164,7 @@ function toggleRoomMic(shortcut = false) {
   toggleMute(style ?? (shortcut ? 'classic' : 'off'), micVolume(isMuted.value))
 }
 
+const micSettingsOpen = ref(false)
 const isSharedPlayerVisible = ref(false)
 const isGamesVisible = ref(false)
 
@@ -172,12 +180,12 @@ watch(() => rpsState.value.isVisible, (visible) => {
   if (visible) isGamesVisible.value = true
 })
 
-const hasStreams = computed(() =>
+const hasVideo = computed(() =>
   (myStream.value?.getVideoTracks()?.length ?? 0) > 0 ||
   participants.value.some(p => (p.stream?.getVideoTracks()?.length ?? 0) > 0) ||
-  isSharedPlayerVisible.value ||
-  isGamesVisible.value
+  isSharedPlayerVisible.value
 )
+const hasStage = computed(() => hasVideo.value || isGamesVisible.value)
 
 watch(() => sharedPlayerState.value.url, (newUrl) => {
   if (newUrl) isSharedPlayerVisible.value = true
@@ -199,6 +207,7 @@ async function copyToClipboard(text: string) {
     }, 2000)
   } catch (err) {
     console.error('Failed to copy', err)
+    toast.error('Не удалось скопировать в буфер обмена')
   }
 }
 
@@ -261,347 +270,418 @@ onUnmounted(() => {
     <CallDiagnostics v-if="diagnosticsOpen" :participants="participants" :connected="isConnected"
       @close="diagnosticsOpen = false" />
   </Teleport>
-  <div class="w-full mx-auto flex flex-col gap-4 sm:gap-6 p-0 sm:p-4 transition-all duration-700"
-    :class="hasStreams ? 'max-w-[1600px] xl:flex-row' : 'max-w-2xl items-center'">
-    <!-- Левая колонка: Управление и Чат -->
-    <div class="w-full space-y-4 sm:space-y-6 shrink-0 transition-all duration-700"
-      :class="hasStreams ? 'xl:w-[550px] order-2 xl:order-1' : ''">
-      <!-- Главная панель комнаты (Command Center) -->
-      <div class="flex flex-col gap-4">
-        <!-- Room Identity & Top Actions -->
-        <div class="bg-card/40 backdrop-blur-3xl p-5 sm:p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden group flex flex-col gap-5 justify-between items-start"
-          :class="{ 'xl:flex-row xl:gap-6 xl:items-center': !desktop }">
-          <!-- Ambient glow -->
-          <div class="absolute -top-24 -right-24 w-48 h-48 bg-primary/20 blur-[80px] rounded-full pointer-events-none group-hover:bg-primary/30 transition-colors duration-1000"></div>
-          
-          <div class="flex flex-col gap-3 relative z-10 w-full min-w-0" :class="{ 'xl:w-auto xl:flex-1': !desktop }">
-            <div class="flex items-center justify-between gap-4 w-full">
-              <h2 class="text-3xl sm:text-4xl font-black tracking-tighter text-foreground uppercase truncate">
-                {{ roomId }}
-              </h2>
-              <Button variant="destructive" size="icon"
-                class="h-10 w-10 sm:h-12 sm:w-12 rounded-full shadow-lg shadow-destructive/20 hover:-translate-y-1 active:scale-90 shrink-0 transition-all"
-                :class="{ 'xl:hidden': !desktop }"
-                @click="onLeave" title="Выйти из комнаты" aria-label="Выйти из комнаты">
-                <LogOut class="h-4 w-4 sm:h-5 sm:w-5 sm:ml-1" />
-              </Button>
-            </div>
-            
-            <div class="flex items-center gap-3 flex-wrap">
-              <div v-if="isConnected" class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20 shrink-0">
-                <span class="relative flex h-1.5 w-1.5">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
-                </span>
-                <span class="text-[10px] font-bold uppercase tracking-widest text-green-500">Live</span>
-              </div>
-              
-              <!-- Small Participants Avatars -->
-              <div v-if="participants.length" class="flex -space-x-2 shrink-0">
-                <div v-for="p in participants.slice(0, 3)" :key="p.id"
-                  class="w-6 h-6 rounded-full border border-background bg-gradient-to-br from-primary to-primary/50 flex items-center justify-center text-[9px] font-black shadow-sm cursor-default">
-                  {{ p.userName.charAt(0).toUpperCase() }}
-                </div>
-                <div v-if="participants.length > 3"
-                  class="w-6 h-6 rounded-full border border-background bg-muted flex items-center justify-center text-[9px] font-black shadow-sm">
-                  +{{ participants.length - 3 }}
-                </div>
-              </div>
-              <AboutAppButton v-if="!desktop" in-room />
-              <WhatsNew v-model:open="newsOpen" />
-              <DesktopAnnouncement :connected="isConnected && !newsOpen" />
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between gap-4 relative z-10 w-full shrink-0"
-            :class="{ 'xl:w-auto xl:justify-end': !desktop }">
-            <!-- Action Pill (Scrollable on small screens if needed) -->
-            <div class="flex-1 xl:flex-none overflow-x-auto hide-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0">
-              <div class="flex items-center gap-1 bg-black/20 p-1 rounded-full border border-white/5 backdrop-blur-md w-max">
-                <Button aria-label="Скопировать ID" variant="ghost" size="icon" class="h-8 w-8 rounded-full hover:bg-white/10 transition-all active:scale-95 text-muted-foreground hover:text-foreground shrink-0"
-                  @click="copyToClipboard(roomId)">
-                  <Check v-if="copiedLink === roomId" class="h-4 w-4 text-green-400" />
-                  <Copy v-else class="h-4 w-4" />
-                </Button>
-                
-                <Button aria-label="В избранное" variant="ghost" size="icon" class="h-8 w-8 rounded-full hover:bg-white/10 transition-all active:scale-95 group/star text-muted-foreground hover:text-foreground shrink-0"
-                  @click="toggleFavorite(roomId)">
-                  <Star class="h-4 w-4 transition-all"
-                    :class="isFavorite(roomId) ? 'text-yellow-400 fill-yellow-400' : 'group-hover/star:text-yellow-400'" />
-                </Button>
-                
-                <Button aria-label="Пригласить друзей" variant="ghost" class="h-8 px-3 rounded-full hover:bg-white/10 transition-all active:scale-95 text-muted-foreground hover:text-foreground flex items-center gap-2 shrink-0"
-                  @click="copyToClipboard(currentUrl)"
-                  :class="{'text-green-400': copiedLink === currentUrl}">
-                  <Share2 v-if="copiedLink !== currentUrl" class="h-4 w-4 transition-all group-hover:scale-110" />
-                  <Check v-else class="h-4 w-4" />
-                  <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest">{{ copiedLink === currentUrl ? 'Скопировано' : 'Пригласить' }}</span>
-                </Button>
-              </div>
-            </div>
-
-            <DesktopSettingsButton />
-            <Button v-if="!desktop" variant="destructive" size="icon"
-              class="hidden xl:flex h-12 w-12 rounded-full shadow-lg shadow-destructive/20 hover:-translate-y-1 active:scale-90 shrink-0 transition-all" 
-              @click="onLeave" title="Выйти из комнаты" aria-label="Выйти из комнаты">
-              <LogOut class="h-5 w-5 ml-1" />
-            </Button>
-          </div>
+  <main class="room" lang="ru" :class="{ 'has-stage': hasStage }">
+    <div class="shell">
+      <header class="topbar">
+        <SurfLogo class="brand" />
+        <div class="flex items-center gap-1 sm:gap-3">
+          <WhatsNew v-model:open="newsOpen" />
+          <ChromeExtensionLink v-slot="{ copyOnly }" class="extension">
+            <ProductIcon product="chrome" class="size-[18px]" />
+            <span class="hidden min-[360px]:inline">Расширение<span class="hidden min-[740px]:inline"> для Chrome</span></span>
+            <Copy v-if="copyOnly" class="size-3.5 text-blue-200" aria-hidden="true" />
+            <ArrowUpRight v-else class="hidden size-4 text-blue-200 min-[560px]:block" aria-hidden="true" />
+          </ChromeExtensionLink>
+          <DesktopSettingsButton v-if="desktop" />
+          <AboutAppButton v-else in-room />
         </div>
+      </header>
+      <DesktopAnnouncement :connected="isConnected && !newsOpen" />
 
-        <div v-if="showCapacityWarning"
-          class="flex items-start gap-3 rounded-md border border-amber-300/20 bg-amber-300/5 p-4 text-amber-300">
-          <TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
-          <div role="status" class="flex-1 text-sm leading-5">
-            <p class="font-semibold">В комнате больше 5 человек</p>
-            <p class="mt-1 text-zinc-300">Звук может прерываться, а видео — зависать. Если это мешает, выключите камеру или показ экрана.</p>
-          </div>
-          <button type="button" aria-label="Закрыть предупреждение" @click="showCapacityWarning = false"
-            class="-m-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-sm transition-colors hover:bg-amber-300/10 focus-visible:outline-amber-300">
-            <X class="size-4" aria-hidden="true" />
+      <div class="room-bar">
+        <div class="flex min-w-0 items-center">
+          <Hash class="room-hash" aria-hidden="true" :stroke-width="2.8" />
+          <h1 class="truncate" :title="roomId">{{ roomId }}</h1>
+          <button type="button" class="icon-action" aria-label="Скопировать ID" title="Скопировать название комнаты"
+            @click="copyToClipboard(roomId)">
+            <Check v-if="copiedLink === roomId" class="text-emerald-300" />
+            <Copy v-else />
+          </button>
+          <button type="button" class="icon-action" aria-label="В избранное" :aria-pressed="isFavorite(roomId)"
+            :title="isFavorite(roomId) ? 'Убрать из избранного' : 'Добавить в избранное'" @click="toggleFavorite(roomId)">
+            <Star :class="{ 'fill-amber-300 text-amber-300': isFavorite(roomId) }" />
           </button>
         </div>
-
-        <!-- Action Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <button aria-label="Демонстрация экрана" :disabled="desktop && !isConnected"
-            class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group cursor-pointer"
-            :class="isScreenSharing ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
-            @click="toggleScreenShare">
-            <Monitor class="h-6 w-6 transition-transform group-hover:scale-110" />
-            <span class="text-[10px] font-bold uppercase tracking-widest">{{ isScreenSharing ? 'Экран в эфире' : 'Экран' }}</span>
+        <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <button type="button" class="room-action invite" aria-label="Пригласить друзей"
+            title="Скопировать ссылку на комнату" @click="copyToClipboard(currentUrl)">
+            <Check v-if="copiedLink === currentUrl" />
+            <UserPlus v-else />
+            <span>{{ copiedLink === currentUrl ? 'Скопировано' : 'Пригласить' }}</span>
           </button>
-
-          <button aria-label="Включить камеру" :disabled="desktop && !isConnected"
-            class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group cursor-pointer"
-            :class="isVideoEnabled ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
-            @click="toggleVideo">
-            <Video class="h-6 w-6 transition-transform group-hover:scale-110" />
-            <span class="text-[10px] font-bold uppercase tracking-widest">{{ isVideoEnabled ? 'Камера вкл' : 'Камера' }}</span>
+          <button type="button" class="room-action leave" title="Выйти из комнаты" aria-label="Выйти из комнаты" @click="onLeave">
+            <LogOut /><span>Выйти</span>
           </button>
-
-          <button aria-label="Совместный просмотр" 
-            class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group relative overflow-hidden cursor-pointer"
-            :class="isSharedPlayerVisible ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
-            @click="isSharedPlayerVisible = !isSharedPlayerVisible">
-            <div class="absolute top-2 right-2 px-1.5 py-0.5 bg-yellow-400 text-yellow-950 text-[8px] font-black uppercase rounded-full shadow-sm">Beta</div>
-            <div class="relative">
-              <PlayCircle class="h-6 w-6 transition-transform group-hover:scale-110" />
-              <div v-if="sharedPlayerState.url && !isSharedPlayerVisible" class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]"></div>
-            </div>
-            <span class="text-[10px] font-bold uppercase tracking-widest">SyncWatch</span>
-          </button>
-
-          <button aria-label="Крестики-Нолики" 
-            class="flex flex-col items-center justify-center gap-3 p-4 rounded-[20px] border transition-all duration-300 active:scale-95 group relative overflow-hidden cursor-pointer"
-            :class="isGamesVisible ? 'bg-primary border-primary shadow-lg shadow-primary/20 text-primary-foreground' : 'bg-card/40 border-white/5 hover:bg-white/5 text-foreground'"
-            @click="isGamesVisible = !isGamesVisible">
-            <div class="absolute top-2 right-2 px-1.5 py-0.5 bg-yellow-400 text-yellow-950 text-[8px] font-black uppercase rounded-full shadow-sm">Beta</div>
-            <div class="relative">
-              <Gamepad2 class="h-6 w-6 transition-transform group-hover:scale-110" />
-            </div>
-            <span class="text-[10px] font-bold uppercase tracking-widest">Игры</span>
-          </button>
-        </div>
-
-        <!-- Camera Switcher (Mobile Only) -->
-        <Button v-if="isVideoEnabled" aria-label="Переключить камеру" variant="outline"
-          class="h-12 w-full rounded-full gap-2 border-white/5 hover:bg-white/5 transition-all bg-card/40 sm:hidden mt-2"
-          @click="switchCamera">
-          <RefreshCw class="h-4 w-4" />
-          <span class="text-xs font-bold uppercase tracking-widest">Swap Camera ({{ currentFacingMode === 'user' ? 'Front' : 'Back' }})</span>
-        </Button>
-
-        <!-- Dynamic Status Messages -->
-        <div v-if="error || volumeKing" class="flex flex-col gap-2 mt-2">
-          <div v-if="error" class="flex items-center gap-3 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-bold">
-            <div class="w-1.5 h-1.5 rounded-full bg-destructive shrink-0"></div>
-            {{ error }}
-          </div>
-          
-          <div v-if="volumeKing" class="flex items-center justify-between p-4 rounded-3xl bg-gradient-to-r from-yellow-500/10 to-transparent border border-yellow-500/20 relative overflow-hidden group">
-            <div class="absolute top-0 right-0 w-32 h-32 bg-yellow-500/10 blur-[40px] rounded-full pointer-events-none"></div>
-            <div class="flex items-center gap-4 relative z-10">
-              <div class="relative">
-                <div class="w-10 h-10 rounded-full bg-yellow-400 text-yellow-950 flex items-center justify-center text-lg font-black shadow-lg">
-                  {{ volumeKing.name.charAt(0).toUpperCase() }}
-                </div>
-                <div class="absolute -top-3 -right-2 text-xl drop-shadow-md">👑</div>
-              </div>
-              <div class="flex flex-col">
-                <span class="text-[9px] font-black uppercase tracking-widest text-yellow-500/80">Volume King</span>
-                <span class="text-sm font-bold text-yellow-400 truncate max-w-[120px] sm:max-w-none">{{ volumeKing.name }}</span>
-              </div>
-            </div>
-            <div class="text-[10px] font-mono font-bold bg-yellow-500/20 px-2 py-1 rounded-full text-yellow-400 border border-yellow-500/20 relative z-10">
-              PWR: {{ Math.round(volumeKing.maxVolume + 100) }}%
-            </div>
-          </div>
         </div>
       </div>
 
-      <!-- Моя карточка -->
-      <Card class="border-primary/30 bg-primary/5 shadow-lg shadow-primary/5 relative overflow-hidden rounded-3xl">
-        <CardContent class="p-3 sm:p-4 flex flex-col items-center justify-between gap-4 sm:gap-6 relative z-10">
-          <div class="@container flex items-center gap-4 sm:gap-6 w-full">
-            <div class="relative group">
-              <div
-                class="w-12 h-12 sm:w-16 sm:h-16 rounded-3xl sm:rounded-3xl flex items-center justify-center text-xl sm:text-2xl font-black shrink-0 transition-all duration-75 shadow-2xl overflow-hidden"
-                :class="isLocalSpeaking ? 'bg-primary text-primary-foreground ring-4 ring-green-500/30' : 'bg-primary/20 text-primary'"
-                :style="{ transform: `scale(${1 + localAudioLevel * 0.15})` }">
+      <div class="workspace">
+        <section class="panel people @container" aria-labelledby="people-title">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="people-title" class="panel-heading">
+              <Users aria-hidden="true" /> Участники
+              <span class="text-sm font-semibold text-slate-400 tabular-nums">{{ participants.length + 1 }}/{{ roomLimits.maxParticipants }}</span>
+            </h2>
+            <span role="status" class="flex items-center gap-2 text-xs font-semibold"
+              :class="isConnected ? 'text-emerald-300' : 'text-slate-400'">
+              <span class="size-1.5 rounded-full bg-current"></span>
+              {{ isConnected ? 'На связи' : connectionLost || error ? 'Нет связи' : 'Подключение' }}
+            </span>
+          </div>
+
+          <div v-if="showCapacityWarning"
+            class="flex items-start gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4 text-amber-300">
+            <TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
+            <div role="status" class="flex-1 text-sm leading-5">
+              <p class="font-semibold">В комнате больше 5 человек</p>
+              <p class="mt-1 text-zinc-300">Звук может прерываться, а видео — зависать. Если это мешает, выключите камеру или показ экрана.</p>
+            </div>
+            <button type="button" aria-label="Закрыть предупреждение" @click="showCapacityWarning = false"
+              class="-m-2 grid size-9 shrink-0 cursor-pointer place-items-center rounded-sm transition-colors hover:bg-amber-300/10 focus-visible:outline-amber-300">
+              <X class="size-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div v-if="error && hasMicrophone" role="alert" class="flex items-center gap-3 rounded-xl bg-rose-400/10 px-4 py-2 text-sm font-semibold text-rose-200">
+            <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />{{ error }}
+          </div>
+
+          <div class="local">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="avatar" aria-hidden="true" :class="{ speaking: isLocalSpeaking }"
+                :style="{ transform: 'scale(' + (1 + localAudioLevel * .1) + ')' }">
                 {{ userName.charAt(0).toUpperCase() }}
-                <!-- Анимация волн когда говоришь -->
-                <span v-if="isLocalSpeaking"
-                  class="absolute -inset-1 rounded-3xl sm:rounded-3xl border-2 border-green-500 animate-ping opacity-20"></span>
+              </span>
+              <div class="min-w-0 flex-1">
+                <h3 class="flex items-center gap-2 font-extrabold">
+                  <span class="truncate" :title="userName">{{ userName }}</span>
+                  <span class="text-xs font-medium text-[#99b1dd]">Вы</span>
+                </h3>
+                <div class="mt-0.5 text-xs font-semibold text-[#a2b3d3]">
+                  <span v-if="!hasMicrophone && error" role="alert" class="text-rose-300">{{ error }}</span>
+                  <span v-else-if="!hasMicrophone">Нет микрофона</span>
+                  <span v-else-if="checking" class="text-sky-300">Проверка</span>
+                  <span v-else-if="isTotalMuted" class="text-rose-300">Звук выключен</span>
+                  <button v-else-if="pushToTalk && talkShortcut && isMuted && !isTotalMuted" type="button" aria-haspopup="dialog"
+                    class="cursor-pointer rounded text-left text-blue-300 hover:underline focus-visible:outline-blue-300"
+                    :title="localTalkOnly ? 'Клавиша работает только в окне Surf 4 Fun. Настроить работу в фоне' : 'Настроить клавишу Push-to-talk'"
+                    @click="desktop?.openSettings()">
+                    Удерживайте <strong>{{ talkShortcut }}</strong>
+                    <TriangleAlert v-if="localTalkOnly" class="inline size-3.5 text-amber-300" aria-label="Только в окне приложения" />
+                  </button>
+                  <span v-else-if="isMuted" class="text-rose-300">Микрофон выключен</span>
+                  <span v-else-if="isConnected" class="text-emerald-300">Вас слышно</span>
+                  <span v-else>Нет связи</span>
+                </div>
               </div>
-              <div
-                class="absolute -bottom-1 -right-1 flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full border-2 sm:border-4 border-background shadow-lg transition-colors duration-300"
-                :class="!hasMicrophone ? 'bg-zinc-600' : isMuted ? 'bg-destructive' : 'bg-green-500'">
-                <HeadphoneOff v-if="isTotalMuted" aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
-                <MicOff v-else-if="isMuted || !hasMicrophone" aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
-                <Mic v-else aria-hidden="true" class="h-3 sm:h-3.5 w-3 sm:w-3.5 text-white" />
+
+              <div class="mic-actions">
+                <template v-if="micModeInfo">
+                  <RoomMicMode :enabled="micModeInfo.settings.pushToTalk" :shortcut="talkShortcut"
+                    :manual-mute="manualMute" :deafened="isTotalMuted" :live="shortcutState === 'live'"
+                    @error="showRoomError('Не удалось сменить режим микрофона', $event, 5000)" />
+                  <span aria-hidden="true" class="h-5 w-px bg-white/10" />
+                </template>
+                <button type="button" class="mic-action" title="Тотальный мут" aria-label="Тотальный мут"
+                  :aria-pressed="isTotalMuted" :class="{ muted: isTotalMuted }" @click="toggleTotalMute">
+                  <HeadphoneOff v-if="isTotalMuted" />
+                  <Headphones v-else />
+                </button>
+                <span v-if="pushToTalk" role="img" title="В режиме удержания обычный мут недоступен"
+                  :aria-label="shortcutState === 'live' ? 'Push-to-talk, вас слышно' : 'Push-to-talk, микрофон выключен'"
+                  class="mic-action" :class="{ live: shortcutState === 'live' }">
+                  <Mic v-if="shortcutState === 'live'" aria-hidden="true" />
+                  <MicOff v-else aria-hidden="true" />
+                </span>
+                <button v-else type="button" class="mic-action" :class="isMuted ? 'muted' : 'live'"
+                  :disabled="checking || !hasMicrophone" :aria-pressed="isMuted" :data-s4f-mic="shortcutState"
+                  title="Микрофон (M)" aria-label="Включить/выключить микрофон"
+                  @s4f-toggle-mic="onMicShortcut" @click="toggleRoomMic()">
+                  <MicOff v-if="isMuted || !hasMicrophone" />
+                  <Mic v-else />
+                </button>
+                <button type="button" class="mic-action" aria-label="Настройки микрофона"
+                  title="Шумоподавление и проверка микрофона" aria-controls="mic-settings"
+                  :aria-expanded="micSettingsOpen" :disabled="checking" @click="micSettingsOpen = !micSettingsOpen">
+                  <SlidersHorizontal />
+                </button>
               </div>
             </div>
 
-            <div class="flex-1 overflow-hidden">
-              <div class="flex items-center gap-2">
-                <h3 class="font-black text-lg sm:text-xl truncate tracking-tight text-foreground">{{ userName }}</h3>
-                <span
-                  class="text-[9px] sm:text-[10px] font-bold bg-primary text-primary-foreground px-1.5 sm:px-2 py-0.5 rounded-full uppercase tracking-tighter shadow-sm">Вы</span>
+            <div v-show="micSettingsOpen" id="mic-settings" class="mt-3 border-t border-white/10 pt-3">
+              <NoiseModePicker :mode="noiseMode" :pending="noisePending" :disabled="!hasMicrophone"
+                :supports-standard="supportsStandard" @select="setNoiseMode" />
+              <div class="mt-5 flex flex-wrap items-center gap-3">
+                <Button type="button" :variant="checking ? 'secondary' : 'outline'"
+                  class="rounded-xl text-xs border-slate-600" :aria-pressed="checking"
+                  :disabled="!checking && (!hasMicrophone || isTotalMuted || noisePending)"
+                  @click="toggleMicCheck">
+                  <Square v-if="checking" aria-hidden="true" class="fill-current" />
+                  <Ear v-else aria-hidden="true" />
+                  {{ checking ? 'Остановить проверку' : 'Проверить микрофон' }}
+                </Button>
+                <div role="meter" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100"
+                  :aria-valuenow="Math.round(checkLevel * 100)"
+                  class="flex flex-1 min-w-32 items-center gap-0.5 h-4">
+                  <span v-for="i in 32" :key="i" class="h-full flex-1 rounded-sm transition-colors duration-75"
+                    :class="i > checkLevel * 32 ? 'bg-white/10' : i > 29 ? 'bg-amber-400' : 'bg-green-400'" />
+                </div>
               </div>
-              <p class="text-[11px] sm:text-sm font-medium flex items-center gap-1.5 mt-0.5">
-                <span v-if="!hasMicrophone" class="text-muted-foreground">Нет звука</span>
-                <span v-else-if="checking" class="text-sky-400">Проверка</span>
-                <button v-else-if="pushToTalk && talkShortcut && isMuted && !isTotalMuted" type="button" aria-haspopup="dialog"
-                  class="cursor-pointer rounded text-left text-blue-300 hover:underline focus-visible:outline-blue-300"
-                  :title="localTalkOnly ? 'Клавиша работает только в окне Surf 4 Fun. Настроить работу в фоне' : 'Настроить клавишу Push-to-talk'"
-                  @click="desktop?.openSettings()">
-                  Удерживайте <strong>{{ talkShortcut }}</strong>
-                  <TriangleAlert v-if="localTalkOnly" class="inline size-3.5 text-amber-300" aria-label="Только в окне приложения" />
-                </button>
-                <span v-else-if="isMuted" class="text-destructive flex items-center gap-1.5">
-                  <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-destructive"></span>
-                  Мут
-                </span>
-                <span v-else class="text-green-500 flex items-center gap-1.5">
-                  <span class="w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full bg-green-500"></span>
-                  Вас слышно
-                </span>
+              <p class="mt-2 text-xs leading-relaxed text-muted-foreground" role="status">
+                <span v-if="checkError" class="text-amber-400">{{ checkError }}</span>
+                <template v-else-if="checking">В комнате вас не слышно. Говорите и переключайте режимы. Звук возвращается с задержкой 0,45 с.</template>
+                <template v-else-if="!hasMicrophone">Для проверки нужен доступ к микрофону.</template>
+                <template v-else-if="isTotalMuted">Для проверки отключите тотальный мут.</template>
+                <template v-else>Проверку слышите только вы. Используйте наушники, чтобы избежать эха.</template>
               </p>
             </div>
-
-            <div
-              class="flex items-center gap-1 sm:gap-2 bg-background/80 backdrop-blur-sm p-1 sm:p-2 rounded-[24px] sm:rounded-[24px] border border-primary/10 shadow-inner">
-              <template v-if="micModeInfo">
-                <RoomMicMode :enabled="micModeInfo.settings.pushToTalk" :shortcut="talkShortcut"
-                  :manual-mute="manualMute" :deafened="isTotalMuted" :live="shortcutState === 'live'"
-                  @error="showRoomError('Не удалось сменить режим микрофона', $event, 5000)" />
-                <span aria-hidden="true" class="h-5 w-px bg-white/10" />
-              </template>
-              <Button :variant="isTotalMuted ? 'destructive' : 'ghost'" @click="toggleTotalMute" size="icon"
-                class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 group relative overflow-hidden"
-                title="Тотальный мут" aria-label="Тотальный мут">
-                <div v-if="isTotalMuted" class="relative z-10 flex items-center justify-center">
-                  <Headphones class="h-4 w-4 sm:h-5 sm:w-5" />
-                  <div class="absolute w-[18px] sm:w-[22px] h-[2px] bg-white rotate-45 shadow-sm rounded-full"></div>
-                </div>
-                <Headphones v-else class="h-4 w-4 sm:h-5 sm:w-5" />
-              </Button>
-              <span v-if="pushToTalk" role="img" title="В режиме удержания обычный мут недоступен"
-                :aria-label="shortcutState === 'live' ? 'Push-to-talk, вас слышно' : 'Push-to-talk, микрофон выключен'"
-                class="grid size-9 place-items-center rounded-[16px] transition-colors sm:size-11"
-                :class="shortcutState === 'live' ? 'bg-green-500/15 text-green-400' : 'bg-white/5 text-zinc-400'">
-                <Mic v-if="shortcutState === 'live'" aria-hidden="true" class="size-4 sm:size-5" />
-                <MicOff v-else aria-hidden="true" class="size-4 sm:size-5" />
-              </span>
-              <Button v-else :variant="isMuted ? 'destructive' : 'default'" @click="toggleRoomMic()" :disabled="checking || !hasMicrophone" size="icon"
-                :data-s4f-mic="shortcutState" @s4f-toggle-mic="onMicShortcut"
-                class="h-9 w-9 sm:h-11 sm:w-11 rounded-[16px] sm:rounded-[16px] transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/20"
-                title="Микрофон" aria-label="Включить/выключить микрофон">
-                <MicOff v-if="isMuted || !hasMicrophone" class="h-4 w-4 sm:h-5 sm:w-5" />
-                <Mic v-else class="h-4 w-4 sm:h-5 sm:w-5" />
-              </Button>
-            </div>
+            <p v-if="noiseNotice" role="status" class="mt-2 text-xs text-amber-300">{{ noiseNotice }}</p>
           </div>
-          <div class="w-full border-t border-white/10 pt-3 sm:pt-4">
-            <NoiseModePicker :mode="noiseMode" :pending="noisePending" :disabled="!hasMicrophone"
-              :supports-standard="supportsStandard" @select="setNoiseMode" />
-            <p v-if="noiseNotice" role="status" class="mt-2 text-xs text-amber-400">{{ noiseNotice }}</p>
-            <div class="mt-3 flex flex-wrap items-center gap-3">
-              <Button type="button" :variant="checking ? 'secondary' : 'outline'"
-                class="w-full sm:w-52 rounded-xl text-xs" :aria-pressed="checking"
-                :disabled="!checking && (!hasMicrophone || isTotalMuted || noisePending)"
-                @click="toggleMicCheck">
-                <Square v-if="checking" aria-hidden="true" class="fill-current" />
-                <Ear v-else aria-hidden="true" />
-                {{ checking ? 'Остановить проверку' : 'Проверить микрофон' }}
-              </Button>
-              <div role="meter" aria-label="Уровень микрофона" aria-valuemin="0" aria-valuemax="100"
-                :aria-valuenow="Math.round(checkLevel * 100)"
-                class="flex flex-1 min-w-32 items-center gap-0.5 h-4">
-                <span v-for="i in 32" :key="i" class="h-full flex-1 rounded-sm transition-colors duration-75"
-                  :class="i > checkLevel * 32 ? 'bg-white/10' : i > 29 ? 'bg-amber-400' : 'bg-green-400'" />
-              </div>
-            </div>
-            <p class="mt-2 text-xs leading-relaxed text-muted-foreground" role="status">
-              <span v-if="checkError" class="text-amber-400">{{ checkError }}</span>
-              <template v-else-if="checking">В комнате вас не слышно. Говорите и переключайте режимы. Звук возвращается с задержкой 0,45 с.</template>
-              <template v-else-if="!hasMicrophone">Для проверки нужен доступ к микрофону.</template>
-              <template v-else-if="isTotalMuted">Для проверки отключите тотальный мут.</template>
-              <template v-else>Проверку слышите только вы. Используйте наушники, чтобы избежать эха.</template>
-            </p>
+
+          <ParticipantList v-if="participants.length || (!hasStage && !micSettingsOpen)"
+            :participants="participants" :copied="copiedLink === currentUrl"
+            @set-volume="setVolume" @copy-link="copyToClipboard(currentUrl)" />
+
+          <div v-if="volumeKing" class="flex items-center gap-2 text-xs text-amber-200">
+            <Crown aria-hidden="true" class="size-4 shrink-0" />
+            <span class="truncate font-bold">Volume King · {{ volumeKing.name }}</span>
+            <span class="tabular-nums">{{ Math.round(volumeKing.maxVolume + 100) }}%</span>
           </div>
-        </CardContent>
-      </Card>
 
-      <ParticipantList 
-        :participants="participants" 
-        :current-url="currentUrl" 
-        :copied-link="copiedLink"
-        @set-volume="setVolume"
-        @copy-to-clipboard="copyToClipboard"
-      />
+          <div class="activities">
+            <button type="button" aria-label="Демонстрация экрана" :disabled="desktop && !isConnected"
+              :aria-pressed="isScreenSharing" @click="toggleScreenShare">
+              <Monitor /> Экран
+            </button>
+            <button type="button" aria-label="Камера" :disabled="desktop && !isConnected"
+              :aria-pressed="isVideoEnabled" @click="toggleVideo">
+              <Video /> Камера
+            </button>
+            <button type="button" aria-label="Совместный просмотр" title="Совместный просмотр · Бета"
+              :aria-pressed="isSharedPlayerVisible" @click="isSharedPlayerVisible = !isSharedPlayerVisible">
+              <PlayCircle /> SyncWatch
+              <span v-if="sharedPlayerState.url && !isSharedPlayerVisible"
+                class="absolute top-2 right-2 size-2 rounded-full bg-rose-400"></span>
+            </button>
+            <button type="button" aria-label="Игры" title="Игры · Бета"
+              :aria-pressed="isGamesVisible" @click="isGamesVisible = !isGamesVisible">
+              <Gamepad2 /> Игры
+            </button>
+          </div>
+          <Button v-if="isVideoEnabled" aria-label="Переключить камеру" variant="outline"
+            class="h-10 w-full rounded-xl sm:hidden" @click="switchCamera">
+            <RefreshCw /> {{ currentFacingMode === 'user' ? 'На заднюю камеру' : 'На фронтальную камеру' }}
+          </Button>
+        </section>
 
-      <ChatPanel 
-        :messages="messages" 
-        :my-id="myId"
-        @send-message="sendMessage"
-      />
+        <div v-if="hasStage" class="stage">
+          <VideoStreamGrid
+            v-if="hasVideo"
+            v-model:view-mode="viewMode"
+            :my-stream="myStream"
+            :participants="participants"
+            :is-shared-player-visible="isSharedPlayerVisible"
+            :shared-player-state="sharedPlayerState"
+            :is-local-speaking="isLocalSpeaking"
+            :camera-track="cameraTrack"
+            :current-facing-mode="currentFacingMode"
+            :user-name="userName"
+            :is-total-muted="isTotalMuted"
+            :is-muted="isMuted"
+            @send-player-command="sendPlayerCommand"
+          />
+
+          <GamesPanel
+            v-if="isGamesVisible"
+            :tic-tac-toe-state="ticTacToeState"
+            :coin-flip-state="coinFlipState"
+            :rps-state="rpsState"
+            :my-id="myId"
+            :user-name="userName"
+            @tic-tac-toe-action="sendTicTacToeAction"
+            @coin-flip-action="sendCoinFlipAction"
+            @rps-action="sendRPSAction"
+            @reset-all-games="resetAllGames"
+            @close="isGamesVisible = false"
+          />
+        </div>
+
+        <Soundboard v-model:volume="soundboardVolume" class="panel sounds"
+          :connected="isConnected" :active="activeSound" :deafened="isTotalMuted" @play="playSound" />
+
+        <ChatPanel class="panel messages" :messages="messages" :my-id="myId" :connected="isConnected"
+          @send-message="sendMessage" />
+      </div>
     </div>
-
-    <!-- Правая колонка: Видеопотоки и Игры -->
-    <div v-if="hasStreams"
-      class="flex-1 min-w-0 order-1 xl:order-2 space-y-4 sm:space-y-6 animate-in slide-in-from-right-10 duration-700">
-      
-      <VideoStreamGrid
-        v-if="(myStream?.getVideoTracks()?.length ?? 0) > 0 || participants.some(p => (p.stream?.getVideoTracks()?.length ?? 0) > 0) || isSharedPlayerVisible"
-        v-model:view-mode="viewMode"
-        :my-stream="myStream"
-        :participants="participants"
-        :is-shared-player-visible="isSharedPlayerVisible"
-        :shared-player-state="sharedPlayerState"
-        :is-local-speaking="isLocalSpeaking"
-        :camera-track="cameraTrack"
-        :current-facing-mode="currentFacingMode"
-        :user-name="userName"
-        :is-total-muted="isTotalMuted"
-        :is-muted="isMuted"
-        @send-player-command="sendPlayerCommand"
-      />
-
-      <GamesPanel
-        v-if="isGamesVisible"
-        :tic-tac-toe-state="ticTacToeState"
-        :coin-flip-state="coinFlipState"
-        :rps-state="rpsState"
-        :my-id="myId"
-        :user-name="userName"
-        @tic-tac-toe-action="sendTicTacToeAction"
-        @coin-flip-action="sendCoinFlipAction"
-        @rps-action="sendRPSAction"
-        @reset-all-games="resetAllGames"
-        @close="isGamesVisible = false"
-      />
-    </div>
-  </div>
+  </main>
 </template>
+
+<style scoped>
+.room {
+  --color-primary: #326aff;
+  --pad: clamp(16px, min(2vw, 4dvh - 10px), 24px);
+  --gap: clamp(14px, min(1.6vw, 4dvh - 12px), 22px);
+  --list-height: clamp(112px, 100dvh - 650px, 190px);
+  min-height: 100dvh;
+  background: #090b12;
+  color: #f7f9ff;
+  font: 15px/1.45 'Manrope Variable', sans-serif;
+  letter-spacing: -.015em;
+}
+.room :deep(button:enabled) { cursor: pointer }
+.room :deep(button:focus-visible) { outline: 2px solid #78a7ff; outline-offset: 3px }
+.shell { width: min(1112px, 93%); margin: auto; padding-bottom: 24px }
+.topbar, .room-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.topbar { height: clamp(70px, 10dvh, 98px) }
+.brand { font-size: 21px }
+.extension {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 36px;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #aec5ff35;
+  border-radius: 999px;
+  background: linear-gradient(#1b2232, #121824);
+  color: #edf2ff;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.extension:hover { border-color: #749bf2; filter: brightness(1.15) }
+.extension:focus-visible { outline: 2px solid #78a7ff; outline-offset: 3px }
+.room-bar { margin: clamp(14px, 3.5dvh, 40px) 0 var(--gap) }
+h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Variable', sans-serif; letter-spacing: -.045em }
+.room-hash { flex-shrink: 0; width: 1.1em; height: 1.1em; margin-right: 6px; color: #5486ff; font-size: clamp(20px, 2.4vw, 30px) }
+.icon-action, .mic-action, .room-action, .activities button {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 9px;
+  border-radius: 13px;
+}
+.icon-action { width: 38px; height: 38px; color: #9daccc }
+.icon-action:hover { color: white; background: #ffffff0e }
+.icon-action svg, .room-action svg, .activities svg { width: 18px; height: 18px }
+.room-action { height: 44px; padding: 0 18px; font-size: 14px; font-weight: 750 }
+.invite, .mic-action.live {
+  color: white;
+  background: linear-gradient(#437eff, #2357ea);
+  box-shadow: inset 0 1px #ffffff42, 0 4px 16px #1c47cd22;
+}
+.leave, .mic-action.muted { background: #321a26; color: #ff91a4; border: 1px solid #f567792b }
+.room-action:hover, .mic-action:hover:enabled { filter: brightness(1.16) }
+.workspace { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) }
+.panel { min-width: 0; border-radius: 24px; border: 1px solid #263047; background: #101522 }
+.room :deep(.panel-heading) { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -.025em }
+.room :deep(.panel-heading svg) { width: 20px; height: 20px; color: #7da3ff }
+.people { display: flex; flex-direction: column; padding: var(--pad); gap: clamp(12px, 2dvh, 18px) }
+.messages { grid-column: 2; grid-row: 1 / 3 }
+.sounds { grid-column: 1; grid-row: 2 }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; gap: var(--gap); min-width: 0; align-self: start }
+.local { padding: clamp(10px, 2.2cqw, 14px); border-radius: 17px; background: #182440; border: 1px solid #2a4375 }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  font: 750 19px/1 'Unbounded Variable', sans-serif;
+  color: #d7e5ff;
+  background: #24448b;
+  border: 1px solid #3963b5;
+  border-radius: 15px;
+}
+.avatar.speaking { outline: 2px solid #54e6b1; outline-offset: 2px }
+.mic-actions { display: flex; align-items: center; gap: 7px }
+.mic-action { height: 41px; width: 41px; color: #e0eaff; background: #263659 }
+.mic-action svg { width: 19px; height: 19px }
+.mic-action[aria-expanded=true] { box-shadow: inset 0 0 0 1px #8eafff; background: #294475 }
+.mic-action:disabled, .activities button:disabled { opacity: .5 }
+.activities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+.activities button {
+  min-height: 46px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #dbe5fa;
+  background: #192133;
+  border: 1px solid #2b354c;
+}
+.activities button:hover:enabled { color: white; background: #25314c }
+.activities button[aria-pressed=true] { background: #21499c; border-color: #487df0; color: white }
+.activities button[aria-pressed=true]:hover { background: #2a5bbd }
+@media (prefers-reduced-motion: no-preference) {
+  .extension svg { transition: transform .2s }
+  .extension:hover svg:first-child { transform: rotate(30deg) }
+  .mic-action, .room-action, .icon-action, .activities button { transition: transform .14s, background-color .18s, filter .18s }
+  .room-action:active, .icon-action:active, .activities button:active:enabled, .mic-action:active:enabled { transform: scale(.96) }
+  .avatar { transition: transform 75ms }
+}
+@media (height < 820px) and (width >= 800px) {
+  .room { --list-height: clamp(110px, 100dvh - 590px, 175px); --gap: 14px; --pad: 16px }
+  .shell { padding-bottom: 12px }
+  .topbar { height: 64px }
+  .room-bar { margin-top: 10px }
+  .people { gap: 12px }
+}
+.has-stage { --pad: 14px; --gap: 12px; --list-height: 60px }
+.has-stage .shell { width: min(1560px, 95%); padding-bottom: 12px }
+.has-stage .people { gap: 10px }
+@media (width >= 800px) {
+  .has-stage .workspace { grid-template-columns: clamp(360px, 36vw, 460px) minmax(0, 1fr); grid-template-rows: max-content max-content 1fr }
+  .has-stage .stage { grid-column: 2; grid-row: 1 / 4 }
+  .has-stage .messages { grid-column: 1; grid-row: 3; min-height: clamp(206px, 30dvh, 360px); max-height: 500px }
+  .has-stage .topbar { height: 58px }
+  .has-stage .room-bar { margin-top: 6px }
+}
+@container (width < 516px) {
+  .activities { gap: 6px }
+  .activities button { flex-direction: column; min-height: 56px; gap: 4px; font-size: clamp(10px, 3cqw, 12px) }
+  .avatar { width: 38px; height: 38px; font-size: 16px; border-radius: 12px }
+  .mic-actions { gap: 4px }
+  .mic-action { height: 36px; width: 36px; border-radius: 11px }
+  .mic-action svg { width: 17px; height: 17px }
+}
+@container (width < 390px) {
+  .local:has([role=switch]) .avatar { display: none }
+}
+@container (width < 320px) {
+  .avatar { display: none }
+}
+@media (width < 800px) {
+  .room { --pad: 14px; --gap: 12px; --list-height: 94px }
+  .shell, .has-stage .shell { width: min(600px, calc(100% - 24px)); padding-bottom: 12px }
+  .topbar { height: 62px }
+  .brand { font-size: 17px }
+  .room-bar { margin-top: 8px; margin-bottom: 16px }
+  .workspace { display: flex; flex-direction: column }
+  .messages { min-height: clamp(210px, 100dvh - 612px, 350px) }
+  .people { gap: 10px }
+  .room :deep(.panel-heading) { font-size: 15px; gap: 7px }
+  .panel { border-radius: 19px }
+}
+@media (width < 640px) {
+  .topbar :deep(.news-trigger span) { display: none }
+}
+@media (width < 560px) {
+  .room-action span { display: none }
+  h1 { margin-right: 4px; font-size: clamp(15px, 4vw, 21px) }
+  .room-bar { gap: 6px }
+  .room-hash { margin-right: 3px; font-size: 17px }
+  .icon-action { width: 32px; height: 36px }
+  .icon-action svg { width: 16px; height: 16px }
+  .room-action { width: 38px; height: 38px; padding: 0 }
+}
+@media (width < 360px) {
+  .extension { width: 36px; padding: 0 }
+  .room { --pad: 10px }
+  .topbar { gap: 0 }
+  .brand { font-size: 15px }
+  .topbar :deep(.news-trigger) { padding-inline: 8px }
+}
+</style>

@@ -9,6 +9,7 @@ import type { ChatMessage } from '@/composables/useVoiceRoom'
 const props = defineProps<{
   messages: ChatMessage[]
   myId: string | null
+  connected: boolean
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +35,7 @@ function scrollToBottom() {
 }
 
 async function onSendMessage() {
-  if (!newMessage.value.trim()) return
+  if (!props.connected || !newMessage.value.trim()) return
   emit('sendMessage', newMessage.value)
   newMessage.value = ''
   await nextTick()
@@ -55,7 +56,7 @@ async function copyToClipboard(text: string) {
   }
 }
 
-function handleLinkClick(part: any) {
+function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
   if (part.isCS && part.ip) {
     window.location.href = `steam://connect/${part.ip}`
   } else {
@@ -65,92 +66,67 @@ function handleLinkClick(part: any) {
 </script>
 
 <template>
-  <div class="flex flex-col h-[400px] sm:h-[450px] xl:h-[500px] w-full space-y-4">
-    <!-- Section Header -->
-    <div class="flex items-center justify-between px-1 shrink-0">
-      <h3 class="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-        <MessageSquare class="w-4 h-4" />
-        Чат
-      </h3>
-      <div class="flex items-center gap-2">
-        <div v-if="messages.length > 0" class="px-2 py-0.5 rounded-[6px] bg-white/5 border border-white/10">
-          <span class="text-[10px] font-mono font-bold text-muted-foreground">{{ messages.length }} MSG</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Chat Container -->
-    <div class="flex-1 bg-black/40 border border-white/10 backdrop-blur-md rounded-[24px] overflow-hidden shadow-2xl relative flex flex-col min-h-0">
-      
-      <!-- Messages Feed -->
-      <div ref="messagesContainer" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 scroll-smooth">
-        <!-- Empty State -->
-        <div v-if="messages.length === 0" class="h-full flex flex-col items-center justify-center text-center opacity-40">
-          <div class="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mb-3">
-             <MessageSquare class="w-5 h-5 text-muted-foreground" />
-          </div>
-          <p class="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">Журнал пуст</p>
+  <section class="chat" aria-labelledby="chat-title">
+    <h2 id="chat-title" class="panel-heading">
+      <MessageSquare aria-hidden="true" /> Чат
+      <span v-if="messages.length" class="text-sm font-semibold text-slate-400">{{ messages.length }}</span>
+    </h2>
+    <div class="feed">
+      <div ref="messagesContainer" role="log" aria-labelledby="chat-title"
+        class="absolute inset-0 space-y-4 overflow-y-auto overscroll-contain px-[var(--pad)]"
+        :class="{ 'py-3': messages.length }">
+        <div v-if="!messages.length" class="flex h-full flex-col items-center justify-center gap-3 text-center">
+          <svg width="84" height="56" viewBox="0 0 42 28" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#33436c" d="M17 11h16v1h2v2h1v8h-1v1h-2v4h-2v-1h-2v-2H17z" />
+            <path fill="#739eff" d="M9 3h16v1h2v2h1v11h-1v2h-2v1H15v2h-2v1h-2v2H9v-5H8v-1H6v-2H5V6h1V4h3z" />
+            <path fill="#305cec" d="M9 4h16v1h2v12h-2v2H14v2h-2v1h-2v-3H8v-2H6V6h3z" />
+            <path fill="#dae6ff" d="M10 10h3v3h-3zm5 0h3v3h-3zm5 0h3v3h-3z" />
+            <path fill="#ffd387" d="M34 1h1v2h2v1h-2v2h-1V4h-2V3h2zM1 22h2v2H1z" />
+            <path fill="#86acff" d="M1 8h1v1H1zM40 17h1v1h-1zM22 26h1v1h-1z" />
+          </svg>
+          <p class="text-sm font-semibold text-[#9baac7]">Пока нет сообщений</p>
         </div>
 
-        <!-- Messages -->
-        <div v-for="msg in messages" :key="msg.id"
-          class="flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300"
+        <div v-for="msg in messages" :key="msg.id" class="flex flex-col"
           :class="msg.senderId === myId ? 'items-end' : 'items-start'">
-          <span v-if="msg.senderId !== myId"
-            class="text-[9px] font-black uppercase tracking-wider text-muted-foreground ml-1 mb-1.5 opacity-60">
+          <span v-if="msg.senderId !== myId" class="mb-1 ml-1 max-w-full truncate text-xs font-bold text-blue-300">
             {{ msg.senderName }}
           </span>
-          <div
-            class="group relative max-w-[90%] px-3.5 py-2.5 shadow-sm transition-all text-sm leading-relaxed whitespace-pre-wrap border"
-            :class="msg.senderId === myId ? 'bg-primary text-primary-foreground rounded-[16px] rounded-tr-[4px] border-primary/50' : 'bg-white/5 text-foreground rounded-[16px] rounded-tl-[4px] border-white/10'">
+          <div class="max-w-[94%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+            :class="msg.senderId === myId ? 'rounded-br-sm bg-[#295de6] text-white' : 'rounded-bl-sm bg-[#20293d]'">
             <template v-for="part in parseMessage(msg.text)" :key="part.id">
-              <button type="button" v-if="part.isLink"
-                class="inline-flex items-center gap-1.5 align-middle px-1.5 py-0.5 rounded-[6px] cursor-pointer group/link transition-all active:scale-95 border"
-                :class="msg.senderId === myId ? 'bg-black/20 border-black/10 hover:bg-black/30' : 'bg-black/40 border-white/5 hover:bg-black/60'"
-                @click="handleLinkClick(part)">
-                <template v-if="part.isCS">
-                  <Swords class="h-3 w-3 text-orange-400 shrink-0" />
-                </template>
-                <template v-else>
-                  <Check v-if="copiedLink === part.text" class="h-3 w-3 text-green-400 shrink-0" />
-                  <Copy v-else class="h-3 w-3 opacity-40 group-hover/link:opacity-100 transition-opacity shrink-0" />
-                </template>
-                <span class="underline underline-offset-4 transition-all font-bold select-none truncate max-w-[120px] sm:max-w-[180px]">{{ part.text }}</span>
+              <button v-if="part.isLink" type="button"
+                class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-black/20 px-1.5 py-0.5 align-middle hover:bg-black/35"
+                :title="part.isCS ? 'Открыть в Steam' : 'Скопировать ссылку'" @click="handleLinkClick(part)">
+                <Swords v-if="part.isCS" class="size-3 shrink-0 text-orange-300" />
+                <Check v-else-if="copiedLink === part.text" class="size-3 shrink-0 text-green-300" />
+                <Copy v-else class="size-3 shrink-0" />
+                <span class="max-w-48 truncate font-semibold underline underline-offset-2">{{ part.text }}</span>
               </button>
               <span v-else>{{ part.text }}</span>
             </template>
-            <div class="text-right mt-1.5 text-[8px] font-mono font-bold opacity-40">
+            <time class="float-right mt-1 ml-3 text-[10px] tabular-nums opacity-75">
               {{ new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}
-            </div>
+            </time>
           </div>
         </div>
       </div>
-      
-      <!-- Input Area -->
-      <div class="p-3 sm:p-4 pt-2 bg-gradient-to-t from-black/80 to-transparent relative z-10">
-        <form @submit.prevent="onSendMessage" class="relative group">
-          <!-- Animated Glow Behind -->
-          <div class="absolute -inset-0.5 bg-gradient-to-r from-primary/30 via-primary/10 to-primary/30 rounded-[18px] blur-md opacity-0 group-focus-within:opacity-100 transition duration-700 animate-pulse"></div>
-          
-          <!-- Container -->
-          <div class="relative flex items-center bg-black/90 backdrop-blur-xl border border-white/10 rounded-[16px] p-1.5 transition-all duration-300 group-focus-within:border-primary/50 group-focus-within:bg-black shadow-2xl">
-            <!-- Terminal Prompt -->
-            <div class="pl-3 pr-1 text-primary/70 font-mono font-black select-none animate-pulse">></div>
-            
-            <!-- Input -->
-            <Input id="chatMessageInput" name="message" autocomplete="off" aria-label="Сообщение" v-model="newMessage" placeholder="Написать..."
-              class="flex-1 h-9 sm:h-11 border-none bg-transparent shadow-none text-sm px-2 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground/30 transition-all" />
-            
-            <!-- Send Button -->
-            <Button aria-label="Отправить сообщение" type="submit" size="icon" 
-              class="shrink-0 h-8 w-8 sm:h-10 sm:w-10 rounded-[12px] transition-all duration-300"
-              :class="newMessage.trim() ? 'bg-primary text-primary-foreground shadow-[0_0_20px_rgba(var(--primary),0.5)] scale-100' : 'bg-transparent text-muted-foreground scale-95 opacity-50 hover:bg-white/5 hover:opacity-100'"
-              :disabled="!newMessage.trim()">
-              <Send class="w-4 h-4 ml-0.5" />
-            </Button>
-          </div>
-        </form>
-      </div>
     </div>
-  </div>
+
+    <form class="flex items-center gap-1 rounded-2xl border border-[#303b52] bg-[#0b101e] p-1.5 focus-within:border-[#608cff]"
+      @submit.prevent="onSendMessage">
+      <Input id="chatMessageInput" name="message" autocomplete="off" aria-label="Сообщение" v-model="newMessage"
+        placeholder="Написать сообщение" class="min-w-0 flex-1 border-none shadow-none placeholder:text-[#8998b4] focus-visible:ring-0" />
+      <Button aria-label="Отправить сообщение" type="submit" size="icon"
+        class="size-9 shrink-0 rounded-[11px] bg-primary hover:bg-blue-500 disabled:bg-[#212e49] disabled:text-blue-200 disabled:opacity-80"
+        :disabled="!connected || !newMessage.trim()">
+        <Send class="mr-0.5 size-4" />
+      </Button>
+    </form>
+  </section>
 </template>
+
+<style scoped>
+.chat { display: flex; flex-direction: column; padding: var(--pad) }
+.feed { flex: 1; position: relative; min-height: 92px; margin: 8px calc(-1 * var(--pad)) }
+</style>

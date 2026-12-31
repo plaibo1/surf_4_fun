@@ -28,8 +28,6 @@ async function onLeave() {
 <template>
   <div class="min-h-[100dvh] w-full bg-background text-foreground selection:bg-primary selection:text-primary-foreground overflow-hidden">
     <HomeEntry v-if="!room" @joined="onJoined" />
-    <div v-else class="min-h-[100dvh] p-2 sm:p-6 flex flex-col">
-      <VoiceRoom :room-id="room.id" :user-name="room.userName" @leave="onLeave" />
-    </div>
+    <VoiceRoom v-else :room-id="room.id" :user-name="room.userName" @leave="onLeave" />
   </div>
 </template>

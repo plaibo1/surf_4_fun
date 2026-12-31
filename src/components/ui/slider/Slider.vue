@@ -7,6 +7,7 @@ const props = withDefaults(
   defineProps<{
     modelValue?: number[]
     class?: string
+    ariaLabel?: string
     min?: number
     max?: number
     step?: number
@@ -39,17 +40,18 @@ const value = computed({
     :max="max"
     :step="step"
     :disabled="disabled"
-    :class="cn('relative flex w-full touch-none select-none items-center', ($attrs.class as string))"
+    :class="cn('relative flex h-9 w-full cursor-pointer touch-none select-none items-center', props.class)"
   >
     <SliderTrack
-      class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20"
+      class="relative h-1 w-full grow overflow-hidden rounded-full bg-[#394159]"
     >
-      <SliderRange class="absolute h-full bg-primary" />
+      <SliderRange class="absolute h-full bg-[#5687ff]" />
     </SliderTrack>
     <SliderThumb
       v-for="(_, i) in modelValue"
       :key="i"
-      class="block h-4 w-4 rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+      :aria-label="ariaLabel"
+      class="block size-3.5 rounded-full bg-white shadow transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
     />
   </SliderRoot>
 </template>

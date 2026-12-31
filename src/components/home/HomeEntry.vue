@@ -7,8 +7,9 @@ import { useDesktop } from '@/composables/useDesktop'
 import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vue'
 import SurfLogo from '@/components/SurfLogo.vue'
 import WhatsNew from '@/components/WhatsNew.vue'
+import ChromeExtensionLink from '@/components/download/ChromeExtensionLink.vue'
 import ProductIcon from '@/components/download/ProductIcon.vue'
-import { chromeExtensionUrl, downloadLabel } from '@/components/download/products'
+import { downloadLabel } from '@/components/download/products'
 import Disclaimer from '@/components/Disclaimer.vue'
 import JoinForm from '@/components/JoinForm.vue'
 import DawnSurfer from './DawnSurfer.vue'
@@ -60,13 +61,11 @@ function touchClouds(event?: MouseEvent) {
         <WhatsNew home />
         <DesktopSettingsButton v-if="desktop" />
         <template v-else>
-          <a class="extension" :href="chromeExtensionUrl"
-            target="_blank" rel="noopener noreferrer" aria-label="Расширение для Chrome (откроется в новой вкладке)"
-            title="Расширение для Chrome — переключай микрофон горячей клавишей">
+          <ChromeExtensionLink class="extension">
             <ProductIcon product="chrome" class="product-icon" />
             <span>Расширение<span> для Chrome</span></span>
             <ArrowUpRight class="action-icon" :size="16" aria-hidden="true" />
-          </a>
+          </ChromeExtensionLink>
           <RouterLink class="download" to="/download" :aria-label="downloadLabel" :title="downloadLabel">
             <ProductIcon product="desktop" class="product-icon" />
             <span>{{ downloadLabel }}</span>

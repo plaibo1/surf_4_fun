@@ -2,6 +2,7 @@ import { ref, shallowRef, computed, onUnmounted, watch, type Ref } from "vue";
 import { io } from "socket.io-client";
 import { useVolumeStorage } from "./useVolumeStorage";
 import { useSoundEffects } from "./useSoundEffects";
+import { useSoundboard } from "./useSoundboard";
 import type { MicSound, TalkSound } from "../../desktop/src/talkSounds";
 import { useChat, type ChatMessage } from "./useChat";
 import { useSharedPlayer } from "./useSharedPlayer";
@@ -61,6 +62,7 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
   const error = ref<string | null>(null);
 
   const { messages, setupChatListeners, sendMessage, clearMessages, setMessages } = useChat(socket, roomId);
+  const { playSound, activeSound, soundboardVolume } = useSoundboard(socket, isConnected, isTotalMuted, initAudioContext);
   const { sharedPlayerState, setupSharedPlayerListeners, sendPlayerCommand, clearPlayerState, setPlayerState } = useSharedPlayer(socket, roomId);
   const { ticTacToeState, setupTicTacToeListeners, sendTicTacToeAction, clearTicTacToeState, setTicTacToeState } = useTicTacToe(socket, roomId);
   const { coinFlipState, setupCoinFlipListeners, sendCoinFlipAction, clearCoinFlipState, setCoinFlipState } = useCoinFlip(socket, roomId);
@@ -935,6 +937,9 @@ export function useVoiceRoom({ stopOnDisconnect = false, pushToTalk = ref(false)
     join,
     leave,
     sendMessage,
+    playSound,
+    activeSound,
+    soundboardVolume,
     sendPlayerCommand,
     sendTicTacToeAction,
     sendCoinFlipAction,

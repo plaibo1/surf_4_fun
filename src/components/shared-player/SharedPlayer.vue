@@ -89,26 +89,26 @@ function handleAdapterCommand(cmd: { type: string, currentTime: number }) {
 
 <template>
   <Card
-    class="border-none shadow-2xl bg-black/95 overflow-hidden flex flex-col w-full h-full rounded-none sm:rounded-2xl">
-    <CardHeader class="border-b border-white/10 bg-zinc-900/50 pb-3 px-4 sm:px-6">
+    class="@container border-none bg-[#0a0e19] overflow-hidden flex flex-col w-full h-full rounded-none sm:rounded-2xl">
+    <CardHeader class="border-b border-white/10 bg-white/[.025] px-3 py-3 @min-[510px]:px-5">
       <div class="flex items-center justify-between w-full">
         <div class="flex items-center gap-2">
-          <div class="p-1.5 rounded-lg bg-primary/20 text-primary">
+          <div class="hidden rounded-lg bg-primary/20 p-1.5 text-blue-300 @min-[400px]:block">
             <PlayCircle class="h-4 w-4" />
           </div>
-          <CardTitle class="text-base sm:text-lg font-black tracking-tight text-white">SyncWatch</CardTitle>
+          <CardTitle class="text-base font-extrabold tracking-tight text-white">SyncWatch</CardTitle>
         </div>
 
         <div v-if="state.url" class="flex items-center gap-2">
           <div
-            class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">
+            class="hidden text-[11px] font-semibold text-blue-200 @min-[410px]:block">
             {{ currentPlatformInfo?.name || state.platform }}
           </div>
           <div
-            class="text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-800 px-2 py-0.5 rounded-full">
+            class="text-[11px] font-semibold text-blue-200">
             {{ state.playing ? 'Воспроизведение' : 'Пауза' }}
           </div>
-          <Button variant="ghost" size="icon" class="h-6 w-6 text-zinc-500 hover:text-white hover:bg-white/10"
+          <Button aria-label="Закрыть видео" variant="ghost" size="icon" class="h-6 w-6 text-zinc-500 hover:text-white hover:bg-white/10"
             @click="onCommand({ type: 'load', url: undefined, platform: undefined })">
             <X class="h-3 w-3" />
           </Button>
@@ -119,19 +119,16 @@ function handleAdapterCommand(cmd: { type: string, currentTime: number }) {
     <CardContent class="flex-1 flex flex-col p-0 overflow-hidden relative">
       <!-- Empty State -->
       <div v-if="!state.url"
-        class="absolute inset-0 flex flex-col items-center justify-center text-center space-y-6 p-6">
-        <div class="relative">
-          <div class="absolute inset-0 bg-primary/10 blur-3xl rounded-full"></div>
-          <PlayCircle class="h-16 w-16 text-zinc-800 relative z-10" />
-        </div>
+        class="absolute inset-0 flex flex-col items-center justify-center text-center gap-4 p-3 @min-[500px]:gap-6 @min-[500px]:p-6">
+        <PlayCircle class="hidden size-12 text-blue-300 @min-[540px]:block" aria-hidden="true" />
         <div class="space-y-2">
-          <h3 class="text-xl font-black text-white uppercase tracking-tighter">Смотрите вместе</h3>
-          <p class="text-zinc-500 text-sm max-w-xs">YouTube, Rutube, VK и другие платформы</p>
+          <h3 class="text-lg font-extrabold text-white">Смотрите вместе</h3>
+          <p class="text-slate-400 text-sm max-w-xs">YouTube, Rutube и VK Видео</p>
         </div>
         <div class="w-full max-w-md flex items-center gap-2">
-          <Input v-model="videoUrlInput" placeholder="Вставьте ссылку на видео..."
-            class="bg-zinc-900 border-zinc-800 text-white" @keyup.enter="handleLoadVideo" />
-          <Button @click="handleLoadVideo" variant="default" size="icon" class="shrink-0">
+          <Input v-model="videoUrlInput" aria-label="Ссылка на видео" placeholder="Вставь ссылку на видео"
+            class="min-w-0 bg-[#192133] border-[#344366] text-white" @keyup.enter="handleLoadVideo" />
+          <Button aria-label="Загрузить видео" @click="handleLoadVideo" variant="default" size="icon" class="shrink-0">
             <Send class="h-4 w-4" />
           </Button>
         </div>
@@ -158,9 +155,9 @@ function handleAdapterCommand(cmd: { type: string, currentTime: number }) {
       <!-- Controls for change video -->
       <div v-if="state.url"
         class="p-2 sm:p-3 bg-zinc-900/80 border-t border-white/5 backdrop-blur-xl flex items-center gap-2">
-        <Input v-model="videoUrlInput" placeholder="Сменить видео..."
+        <Input v-model="videoUrlInput" aria-label="Новая ссылка на видео" placeholder="Сменить видео"
           class="flex-1 h-9 bg-black/40 border-none text-[11px] px-3 text-white" @keyup.enter="handleLoadVideo" />
-        <Button @click="handleLoadVideo" variant="ghost" size="icon" class="h-9 w-9 text-zinc-400 hover:text-white">
+        <Button aria-label="Загрузить видео" @click="handleLoadVideo" variant="ghost" size="icon" class="h-9 w-9 text-zinc-400 hover:text-white">
           <Send class="h-4 w-4" />
         </Button>
       </div>

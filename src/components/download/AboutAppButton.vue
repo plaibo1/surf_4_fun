@@ -8,7 +8,7 @@ defineProps<{ inRoom?: boolean }>()
 <template>
   <RouterLink to="/download" :target="inRoom ? '_blank' : undefined" :rel="inRoom ? 'noopener noreferrer' : undefined"
     class="about-app inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full pr-3 pl-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-400"
-    :class="inRoom ? 'h-9 text-xs' : 'h-11 text-sm'">
+    :class="inRoom ? 'room-app h-9 text-xs' : 'h-11 text-sm'">
     <!-- A small, static sticker keeps the animation engine off the join screen. -->
     <svg viewBox="0 0 36 34" :class="inRoom ? 'size-6' : 'size-8'" class="sticker" aria-hidden="true">
       <path d="M18 2C8 2 1.5 13 1.5 22S9 32 18 32 34.5 31 34.5 22 28 2 18 2Z"
@@ -20,8 +20,8 @@ defineProps<{ inRoom?: boolean }>()
       </g>
       <path :stroke="jamalik.body.nodes[0]?.color" stroke-width="2" stroke-linecap="round" d="M7.5 21h2M26.5 21h2" />
     </svg>
-    О приложении
-    <ArrowUpRight class="size-4 text-[#ffdb68]" :stroke-width="2.5" aria-hidden="true" />
+    <span class="app-label">О приложении</span>
+    <ArrowUpRight class="arrow size-4 text-[#ffdb68]" :stroke-width="2.5" aria-hidden="true" />
     <span v-if="inRoom" class="sr-only"> (откроется в новой вкладке)</span>
   </RouterLink>
 </template>
@@ -37,6 +37,11 @@ defineProps<{ inRoom?: boolean }>()
 .about-app:is(:hover, :focus-visible) .gasp { display: block }
 .about-app:is(:hover, :focus-visible) .eyes { transform: scale(1.05, 1.4); stroke-width: 4.5 }
 .about-app:hover { filter: brightness(1.16) }
+@media (width < 500px) {
+  .room-app { width: 36px; padding: 0 }
+  .room-app .arrow { display: none }
+  .room-app .app-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
 @media (prefers-reduced-motion: no-preference) {
   .about-app, .sticker, .eyes { transition: transform .18s ease, filter .18s ease }
   .about-app:hover .sticker { transform: translateY(-2px) rotate(7deg) }

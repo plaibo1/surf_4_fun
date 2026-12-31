@@ -5,10 +5,10 @@ import RockPaperScissors from './RockPaperScissors.vue'
 import type { TicTacToeState } from '@/composables/useTicTacToe'
 import type { CoinFlipState } from '@/composables/useCoinFlip'
 import type { RPSState } from '@/composables/useRPS'
-import { Gamepad2, X } from 'lucide-vue-next'
+import { Coins, Gamepad2, Grid2x2, Scissors, X } from 'lucide-vue-next'
 import Button from '@/components/ui/button/Button.vue'
 
-const props = defineProps<{
+defineProps<{
   ticTacToeState: TicTacToeState
   coinFlipState: CoinFlipState
   rpsState: RPSState
@@ -24,72 +24,46 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-function startTicTacToe() {
-  emit('ticTacToeAction', { type: 'toggle-visibility', isVisible: true })
-}
-
-function startCoinFlip() {
-  emit('coinFlipAction', { type: 'toggle-visibility', isVisible: true })
-}
-
-function startRps() {
-  emit('rpsAction', { type: 'toggle-visibility', isVisible: true })
-}
+const games = [
+  {
+    title: 'Крестики-нолики', description: 'Классика для двоих', icon: Grid2x2, color: 'text-blue-300',
+    start: () => emit('ticTacToeAction', { type: 'toggle-visibility', isVisible: true }),
+  },
+  {
+    title: 'Монетка', description: 'Орёл или решка?', icon: Coins, color: 'text-amber-300',
+    start: () => emit('coinFlipAction', { type: 'toggle-visibility', isVisible: true }),
+  },
+  {
+    title: 'Цуефа', description: 'Камень, ножницы, бумага', icon: Scissors, color: 'text-emerald-300',
+    start: () => emit('rpsAction', { type: 'toggle-visibility', isVisible: true }),
+  },
+]
 </script>
 
 <template>
-  <div class="w-full bg-card/40 backdrop-blur-3xl p-6 sm:p-8 rounded-[40px] border border-white/5 shadow-2xl flex flex-col gap-6">
+  <section class="panel @container flex w-full flex-col gap-4 p-[var(--pad)]" aria-labelledby="games-title">
     <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-primary/20 flex items-center justify-center text-primary">
-          <Gamepad2 class="h-5 w-5" />
-        </div>
-        <h2 class="text-2xl font-black uppercase tracking-widest text-foreground">Игры</h2>
-      </div>
-      <div class="flex items-center gap-2">
-        <Button variant="outline" size="sm" class="text-[10px] sm:text-xs uppercase font-bold tracking-widest border-destructive/20 hover:bg-destructive/10 text-destructive/80 hover:text-destructive" @click="$emit('resetAllGames')">
-          Сбросить всё
-        </Button>
-        <Button variant="ghost" size="icon" @click="$emit('close')" class="h-8 w-8 rounded-full hover:bg-white/10 text-muted-foreground hover:text-foreground">
-          <X class="h-4 w-4" />
+      <h2 id="games-title" class="panel-heading"><Gamepad2 aria-hidden="true" /> Игры</h2>
+      <div class="flex items-center gap-1">
+        <Button variant="ghost" size="sm" class="text-xs font-semibold text-rose-300 hover:bg-rose-400/10"
+          @click="$emit('resetAllGames')">Сбросить всё</Button>
+        <Button variant="ghost" size="icon" aria-label="Закрыть игры" @click="$emit('close')"
+          class="size-8 text-slate-400 hover:bg-white/10 hover:text-white">
+          <X class="size-4" />
         </Button>
       </div>
     </div>
 
-    <!-- Каталог игр -->
-    <div v-if="!ticTacToeState.isVisible && !coinFlipState.isVisible && !rpsState.isVisible" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <div class="bg-black/20 p-5 rounded-2xl border border-white/5 hover:border-primary/50 transition-colors flex flex-col gap-4 group">
-        <div class="flex items-center gap-4">
-          <div class="text-4xl group-hover:scale-110 transition-transform">❌⭕</div>
-          <div class="flex flex-col">
-            <h3 class="font-bold text-lg leading-tight">Крестики-Нолики</h3>
-            <span class="text-xs text-muted-foreground mt-1">Классика для двоих</span>
-          </div>
-        </div>
-        <Button class="w-full font-bold uppercase tracking-widest mt-auto shadow-lg shadow-primary/20" @click="startTicTacToe">Играть</Button>
-      </div>
-
-      <div class="bg-black/20 p-5 rounded-2xl border border-white/5 hover:border-yellow-500/50 transition-colors flex flex-col gap-4 group">
-        <div class="flex items-center gap-4">
-          <div class="text-4xl group-hover:scale-110 transition-transform">🪙</div>
-          <div class="flex flex-col">
-            <h3 class="font-bold text-lg leading-tight">Монетка</h3>
-            <span class="text-xs text-muted-foreground mt-1">Орел или решка?</span>
-          </div>
-        </div>
-        <Button class="w-full font-bold uppercase tracking-widest mt-auto shadow-lg shadow-yellow-500/20 bg-yellow-500 hover:bg-yellow-600 text-yellow-950" @click="startCoinFlip">Бросить</Button>
-      </div>
-
-      <div class="bg-black/20 p-5 rounded-2xl border border-white/5 hover:border-blue-500/50 transition-colors flex flex-col gap-4 group">
-        <div class="flex items-center gap-4">
-          <div class="text-4xl group-hover:scale-110 transition-transform">🪨</div>
-          <div class="flex flex-col">
-            <h3 class="font-bold text-lg leading-tight">Цуефа</h3>
-            <span class="text-xs text-muted-foreground mt-1">Камень, ножницы...</span>
-          </div>
-        </div>
-        <Button class="w-full font-bold uppercase tracking-widest mt-auto shadow-lg shadow-blue-500/20 bg-blue-500 hover:bg-blue-600 text-white" @click="startRps">Играть</Button>
-      </div>
+    <div v-if="!ticTacToeState.isVisible && !coinFlipState.isVisible && !rpsState.isVisible"
+      class="grid gap-3 @min-[545px]:grid-cols-3">
+      <button v-for="game in games" :key="game.title" type="button" @click="game.start"
+        class="flex items-center gap-3 rounded-[16px] border border-[#303b52] bg-[#192133] p-4 text-left hover:bg-[#223052] @min-[545px]:flex-col @min-[545px]:py-7 @min-[545px]:text-center">
+        <component :is="game.icon" :class="game.color" class="size-6" aria-hidden="true" />
+        <span>
+          <strong class="block text-sm">{{ game.title }}</strong>
+          <span class="mt-1 block text-xs text-[#b8c5dd]">{{ game.description }}</span>
+        </span>
+      </button>
     </div>
 
     <!-- Активные игры -->
@@ -118,5 +92,5 @@ function startRps() {
         @action="$emit('rpsAction', $event)"
       />
     </div>
-  </div>
+  </section>
 </template>

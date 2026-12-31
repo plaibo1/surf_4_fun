@@ -55,6 +55,7 @@ export interface DesktopAPI {
   onOpenSettings(callback: () => void): () => void
   previewOverlay(): void
   moveOverlay(): void
+  openChromeExtension?(): Promise<void>
   checkUpdates(): void
 }
 

@@ -4,6 +4,7 @@ import { Server } from 'socket.io'
 import { generate } from 'selfsigned'
 
 import roomLimits from './roomLimits.json' with { type: 'json' }
+import soundboard from './soundboard.json' with { type: 'json' }
 
 const useHttps = process.env.HTTPS === '1'
 let httpServer
@@ -24,6 +25,7 @@ const io = new Server(httpServer, {
 })
 
 const rooms = new Map()
+const maxSoundsPerSecond = 15
 // Keep track of the highest volume record for each room
 const roomVolumeKings = new Map()
 // Store up to 50 messages per room
@@ -94,6 +96,25 @@ io.on('connection', (socket) => {
       streaming: { isVideoEnabled: false, isScreenSharing: false },
       muteStatus: muteStatus || { isMuted: false, isTotalMuted: false }
     })
+  })
+
+  const recentSounds = []
+  socket.on('play-sound', (soundId) => {
+    if (typeof soundId !== 'string' || !Object.hasOwn(soundboard, soundId)) return
+    if (typeof socket.roomId !== 'string' || !socket.roomId) return
+    const room = rooms.get(socket.roomId)
+    if (!room?.has(socket.id)) return
+
+    const now = Date.now()
+    while (recentSounds.length && recentSounds[0] <= now - 1000) recentSounds.shift()
+    if (recentSounds.length >= maxSoundsPerSecond) return
+    recentSounds.push(now)
+
+    // Include the sender so simultaneous clicks interrupt in the same order for everyone.
+    for (const id of room) {
+      const peer = io.sockets.sockets.get(id)
+      if (peer?.roomId === socket.roomId) peer.emit('room-sound', soundId)
+    }
   })
 
   // SharedPlayer Events
