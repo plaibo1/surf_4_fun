@@ -19,7 +19,7 @@ import WhatsNew from '@/components/WhatsNew.vue'
 import { keyLabel, useDesktop } from '@/composables/useDesktop'
 import {
   ArrowUpRight, Check, Copy, Crown, Ear, Gamepad2, Hash, HeadphoneOff, Headphones, LayoutGrid, List, LogOut, Mic, MicOff,
-  Monitor, PlayCircle, RefreshCw, SlidersHorizontal, Square, Star, TriangleAlert, UserPlus, Users, Video, X,
+  Monitor, PlayCircle, RefreshCw, Square, Star, TriangleAlert, UserPlus, Users, Video, X,
 } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
 import ChatPanel from '@/components/ChatPanel.vue'
@@ -166,7 +166,6 @@ function toggleRoomMic(shortcut = false) {
   toggleMute(style ?? (shortcut ? 'classic' : 'off'), micVolume(isMuted.value))
 }
 
-const micSettingsOpen = ref(false)
 const isSharedPlayerVisible = ref(false)
 const isGamesVisible = ref(false)
 
@@ -425,17 +424,11 @@ onUnmounted(() => {
                   <MicOff v-if="isMuted || !hasMicrophone" />
                   <Mic v-else />
                 </button>
-                <button type="button" class="mic-action" aria-label="Настройки микрофона"
-                  title="Шумоподавление и проверка микрофона" aria-controls="mic-settings"
-                  :aria-expanded="micSettingsOpen" :disabled="checking" @click="micSettingsOpen = !micSettingsOpen">
-                  <SlidersHorizontal />
-                </button>
               </div>
             </div>
 
-            <div v-show="micSettingsOpen" id="mic-settings" class="mt-3 border-t border-white/10 pt-3">
-              <NoiseModePicker :mode="noiseMode" :pending="noisePending" :disabled="!hasMicrophone"
-                :supports-standard="supportsStandard" @select="setNoiseMode" />
+            <NoiseModePicker :mode="noiseMode" :pending="noisePending" :disabled="!hasMicrophone"
+              :checking="checking" :supports-standard="supportsStandard" @select="setNoiseMode">
               <div class="mt-5 flex flex-wrap items-center gap-3">
                 <Button type="button" :variant="checking ? 'secondary' : 'outline'"
                   class="rounded-xl text-xs border-slate-600" :aria-pressed="checking"
@@ -459,7 +452,7 @@ onUnmounted(() => {
                 <template v-else-if="isTotalMuted">Для проверки отключите тотальный мут.</template>
                 <template v-else>Проверку слышите только вы. Используйте наушники, чтобы избежать эха.</template>
               </p>
-            </div>
+            </NoiseModePicker>
             <p v-if="noiseNotice" role="status" class="mt-2 text-xs text-amber-300">{{ noiseNotice }}</p>
           </div>
 
@@ -646,7 +639,6 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
 .mic-actions { display: flex; align-items: center; gap: 6px }
 .mic-action { height: 40px; width: 40px; color: #d7dbe6; background: var(--room-control) }
 .mic-action svg { width: 19px; height: 19px }
-.mic-action[aria-expanded=true] { box-shadow: inset 0 0 0 1px #8eafff; background: #294475 }
 .mic-action:disabled, .activities button:disabled { opacity: .5 }
 .activities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
 .activities button {

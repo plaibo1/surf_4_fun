@@ -42,7 +42,7 @@ function toggleVolume() {
         <Volume1 v-else-if="peer.volume < 50" />
         <Volume2 v-else />
       </button>
-      <Slider :aria-label="'Громкость ' + peer.userName" :model-value="[peer.volume]"
+      <Slider variant="volume" :aria-label="'Громкость ' + peer.userName" :model-value="[peer.volume]"
         @update:model-value="emit('setVolume', $event[0] ?? peer.volume)" />
       <span class="percent" aria-hidden="true">{{ peer.volume }}%</span>
     </div>
@@ -81,8 +81,6 @@ function toggleVolume() {
 .voice i:nth-child(even) { height: 13px }
 .voice i:nth-child(3) { height: 18px }
 .volume {
-  --slider-fill: #8797b8;
-  --slider-thumb-size: 12px;
   display: grid;
   grid-template-columns: 32px 1fr 36px;
   align-items: center;
@@ -90,7 +88,7 @@ function toggleVolume() {
   width: clamp(150px, 38cqw, 220px);
   color: var(--room-muted);
 }
-.volume:is(:hover, :focus-within) { --slider-fill: #5687ff; color: white }
+.volume:is(:hover, :focus-within) { color: white }
 .listen { display: grid; place-items: center; height: 36px; border-radius: 10px }
 .listen svg { width: 17px; height: 17px }
 .listen:hover { background: var(--room-hover) }

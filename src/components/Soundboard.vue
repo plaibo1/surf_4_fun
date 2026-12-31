@@ -14,7 +14,7 @@ const volume = defineModel<number>('volume', { required: true })
 const previousVolume = shallowRef(60)
 
 const pads = [
-  { id: 'victory', label: 'WWWWW', title: 'Победный клич', icon: victory },
+  { id: 'victory', label: 'W', title: 'Победный клич', icon: victory },
   { id: 'applause', label: 'Браво', title: 'Аплодисменты', icon: applause },
   { id: 'horn', label: 'Гудок', title: 'Сигнальный гудок', icon: horn },
   { id: 'crickets', label: 'Сверчки', title: 'Стрекот сверчков', icon: crickets },
@@ -41,7 +41,7 @@ function setVolume(value: number) {
           <Volume2 v-else class="size-[18px]" />
           <span class="hidden @min-[435px]:inline">У меня</span>
         </button>
-        <Slider aria-label="Громкость звуков комнаты у меня" :model-value="[volume]"
+        <Slider variant="volume" aria-label="Громкость звуков комнаты у меня" :model-value="[volume]"
           class="w-[clamp(64px,21cqw,124px)]" @update:model-value="setVolume($event[0] ?? 0)" />
         <span class="w-9 text-right tabular-nums">{{ volume }}%</span>
       </div>
