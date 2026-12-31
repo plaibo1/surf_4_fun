@@ -5,14 +5,14 @@ let dismissedThisSession = false
 
 <script setup lang="ts">
 import { defineAsyncComponent, ref, watch } from 'vue'
-import { ArrowUpRight, Megaphone, RefreshCw, X } from 'lucide-vue-next'
+import { ArrowUpRight, X } from 'lucide-vue-next'
 import {
-  DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger,
+  DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle,
 } from 'reka-ui'
 import { useDesktop } from '@/composables/useDesktop'
 
 const JamalikDemo = defineAsyncComponent(() => import('./JamalikDemo.vue'))
-const props = defineProps<{ connected?: boolean }>()
+const props = defineProps<{ connected: boolean }>()
 const desktop = useDesktop()
 const open = ref(false)
 
@@ -41,11 +41,6 @@ function setOpen(value: boolean) {
 
 <template>
   <DialogRoot :open="open" @update:open="setOpen">
-    <DialogTrigger type="button"
-      class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-full px-3 text-xs font-semibold whitespace-nowrap text-blue-200 hover:bg-blue-400/10 hover:text-white focus-visible:outline-2 focus-visible:outline-blue-400">
-      <Megaphone class="size-4 -rotate-12 text-blue-400" aria-hidden="true" />
-      Что нового
-    </DialogTrigger>
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm" />
       <DialogContent
@@ -68,12 +63,7 @@ function setOpen(value: boolean) {
             В Surf 4 Fun для Windows и macOS можно выключать микрофон прямо из игры. Оверлей подскажет, когда тебя слышно.
           </DialogDescription>
           <div class="mt-6 flex gap-3 text-sm font-bold">
-            <DialogClose v-if="desktop"
-              class="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ffcf46] px-3 text-[#10132e] hover:bg-[#ffdc77] focus-visible:outline-white"
-              @click="desktop.api.checkUpdates()">
-              <RefreshCw class="size-4 shrink-0" aria-hidden="true" /> Проверить обновления
-            </DialogClose>
-            <DialogClose v-else as-child>
+            <DialogClose as-child>
               <a href="/download" target="_blank" rel="noopener noreferrer"
                 class="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffcf46] px-3 text-[#10132e] hover:bg-[#ffdc77] focus-visible:outline-white">
                 О приложении <ArrowUpRight class="size-4" :stroke-width="2.5" aria-hidden="true" />

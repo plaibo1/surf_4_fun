@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, shallowRef } from 'vue'
+import { clientPlatform, deviceSignature, type ClientNavigator } from '@/lib/clientPlatform'
 import { installerUrl, latestDesktopVersion, type DownloadTarget } from '../../desktop/src/releases'
 
 export const DOWNLOAD_LABELS = {
@@ -9,21 +10,11 @@ export const DOWNLOAD_LABELS = {
 
 export type DownloadPlatform = DownloadTarget | 'mac' | 'mobile' | 'unsupported' | 'electron'
 
-interface ClientHints {
-  platform: string
-  mobile: boolean
-  getHighEntropyValues(keys: string[]): Promise<{ architecture?: string, bitness?: string, wow64?: boolean }>
-}
-
-async function detectPlatform(nav: Navigator & { userAgentData?: ClientHints }): Promise<DownloadPlatform> {
+async function detectPlatform(nav: ClientNavigator): Promise<DownloadPlatform> {
+  const platform = clientPlatform(nav)
+  if (platform === 'mobile' || platform === 'unsupported') return platform
+  const mac = platform === 'mac'
   const hints = nav.userAgentData
-  const device = [hints?.platform, nav.platform, nav.userAgent].join(' ')
-  const mac = /Macintosh|MacIntel|macOS/i.test(device)
-  // iPadOS may present a desktop Mac user agent.
-  if (hints?.mobile || /Android|\biOS\b|iPhone|iPad|iPod|Mobile/i.test(device) || (mac && nav.maxTouchPoints > 1)) {
-    return 'mobile'
-  }
-  if (!mac && !/Windows|Win32|Win64/i.test(device)) return 'unsupported'
 
   if (hints?.getHighEntropyValues) {
     try {
@@ -37,6 +28,7 @@ async function detectPlatform(nav: Navigator & { userAgentData?: ClientHints }):
   }
   // Both Intel and Apple Silicon Macs can identify themselves as MacIntel.
   if (mac) return 'mac'
+  const device = deviceSignature(nav)
   return /Win64|WOW64|x64/i.test(device) && !/ARM|aarch64/i.test(device) ? 'win-x64' : 'unsupported'
 }
 

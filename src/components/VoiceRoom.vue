@@ -13,6 +13,7 @@ import DesktopSettingsButton from '@/components/desktop/DesktopSettingsButton.vu
 import RoomMicMode from '@/components/desktop/RoomMicMode.vue'
 import AboutAppButton from '@/components/download/AboutAppButton.vue'
 import DesktopAnnouncement from '@/components/download/DesktopAnnouncement.vue'
+import WhatsNew from '@/components/WhatsNew.vue'
 import { keyLabel, useDesktop } from '@/composables/useDesktop'
 import { Ear, Square, Mic, MicOff, Copy, Check, Headphones, LogOut, Video, Monitor, Share2, Star, PlayCircle, HeadphoneOff, RefreshCw } from 'lucide-vue-next'
 import { useFavorites } from '@/composables/useFavorites'
@@ -31,6 +32,7 @@ const emit = defineEmits<{ leave: [] }>()
 
 const { toggleFavorite, isFavorite } = useFavorites()
 const desktop = useDesktop()
+const newsOpen = ref(false)
 // Fail closed until the desktop settings arrive, including on a direct room link.
 const pushToTalk = computed(() => !!desktop && (!desktop.info.value || !!desktop.info.value.settings.pushToTalk))
 const micModeInfo = computed(() => desktop?.api.onShortcutState ? desktop.info.value : undefined)
@@ -306,7 +308,8 @@ onUnmounted(() => {
                 </div>
               </div>
               <AboutAppButton v-if="!desktop" in-room />
-              <DesktopAnnouncement :connected="isConnected" />
+              <WhatsNew v-model:open="newsOpen" />
+              <DesktopAnnouncement :connected="isConnected && !newsOpen" />
             </div>
           </div>
 
