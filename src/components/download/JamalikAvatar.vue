@@ -17,6 +17,8 @@ function followPointer(event: PointerEvent) {
 onMounted(() => {
   avatar = createAvatar(face.value!, {
     character, size: '100%', clip: 'Idle_B', lookAt: [-.15, .02], settleAfterMs: 12000,
+    face: props.mood === 'idle' || props.mood === 'angry' ? undefined : props.mood,
+    state: props.mood === 'angry' ? 'angry' : undefined,
     ariaLabel: 'Джамалик',
   })
   if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
