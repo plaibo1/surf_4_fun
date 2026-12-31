@@ -57,11 +57,11 @@ const games = [
     <div v-if="!ticTacToeState.isVisible && !coinFlipState.isVisible && !rpsState.isVisible"
       class="grid gap-3 @min-[545px]:grid-cols-3">
       <button v-for="game in games" :key="game.title" type="button" @click="game.start"
-        class="flex items-center gap-3 rounded-[16px] border border-[#303b52] bg-[#192133] p-4 text-left hover:bg-[#223052] @min-[545px]:flex-col @min-[545px]:py-7 @min-[545px]:text-center">
+        class="flex items-center gap-3 rounded-[16px] border border-(--room-border) bg-(--room-control) p-4 text-left hover:bg-(--room-hover) @min-[545px]:flex-col @min-[545px]:py-7 @min-[545px]:text-center">
         <component :is="game.icon" :class="game.color" class="size-6" aria-hidden="true" />
         <span>
           <strong class="block text-sm">{{ game.title }}</strong>
-          <span class="mt-1 block text-xs text-[#b8c5dd]">{{ game.description }}</span>
+          <span class="mt-1 block text-xs text-(--room-muted)">{{ game.description }}</span>
         </span>
       </button>
     </div>

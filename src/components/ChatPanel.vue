@@ -84,7 +84,7 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
             <path fill="#ffd387" d="M34 1h1v2h2v1h-2v2h-1V4h-2V3h2zM1 22h2v2H1z" />
             <path fill="#86acff" d="M1 8h1v1H1zM40 17h1v1h-1zM22 26h1v1h-1z" />
           </svg>
-          <p class="text-sm font-semibold text-[#9baac7]">Пока нет сообщений</p>
+          <p class="text-sm font-semibold text-(--room-muted)">Пока нет сообщений</p>
         </div>
 
         <div v-for="msg in messages" :key="msg.id" class="flex flex-col"
@@ -93,7 +93,7 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
             {{ msg.senderName }}
           </span>
           <div class="max-w-[94%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
-            :class="msg.senderId === myId ? 'rounded-br-sm bg-[#295de6] text-white' : 'rounded-bl-sm bg-[#20293d]'">
+            :class="msg.senderId === myId ? 'rounded-br-sm bg-[#2357f2] text-white' : 'rounded-bl-sm bg-(--room-control)'">
             <template v-for="part in parseMessage(msg.text)" :key="part.id">
               <button v-if="part.isLink" type="button"
                 class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-black/20 px-1.5 py-0.5 align-middle hover:bg-black/35"
@@ -113,12 +113,12 @@ function handleLinkClick(part: ReturnType<typeof parseMessage>[number]) {
       </div>
     </div>
 
-    <form class="flex items-center gap-1 rounded-2xl border border-[#303b52] bg-[#0b101e] p-1.5 focus-within:border-[#608cff]"
+    <form class="flex items-center gap-1 rounded-2xl border border-(--room-border) bg-(--room-inset) p-1.5 focus-within:border-[#608cff]"
       @submit.prevent="onSendMessage">
       <Input id="chatMessageInput" name="message" autocomplete="off" aria-label="Сообщение" v-model="newMessage"
-        placeholder="Написать сообщение" class="min-w-0 flex-1 border-none shadow-none placeholder:text-[#8998b4] focus-visible:ring-0" />
+        placeholder="Написать сообщение" class="min-w-0 flex-1 border-none shadow-none placeholder:text-[#9198a9] focus-visible:ring-0" />
       <Button aria-label="Отправить сообщение" type="submit" size="icon"
-        class="size-9 shrink-0 rounded-[11px] bg-primary hover:bg-blue-500 disabled:bg-[#212e49] disabled:text-blue-200 disabled:opacity-80"
+        class="size-9 shrink-0 rounded-[11px] bg-primary hover:bg-blue-500 disabled:bg-(--room-control) disabled:text-(--room-muted)"
         :disabled="!connected || !newMessage.trim()">
         <Send class="mr-0.5 size-4" />
       </Button>

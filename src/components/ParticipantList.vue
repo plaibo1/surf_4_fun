@@ -17,7 +17,7 @@ const emit = defineEmits<{
 <template>
   <ul v-if="participants.length" class="peers">
     <li v-for="p in participants" :key="p.id" class="flex items-center gap-3">
-      <div class="grid size-10 shrink-0 place-items-center rounded-[14px] bg-[#24314e] font-extrabold text-blue-100"
+      <div class="grid size-10 shrink-0 place-items-center rounded-[14px] bg-(--room-hover) font-extrabold text-slate-100"
         :class="{ 'ring-2 ring-emerald-400': p.isSpeaking }"
         :style="{ transform: 'scale(' + (1 + p.audioLevel * 0.1) + ')' }">
         {{ p.userName.charAt(0).toUpperCase() }}
@@ -28,7 +28,7 @@ const emit = defineEmits<{
       <Mic v-else aria-label="Микрофон включён" class="size-4 shrink-0" :class="p.isSpeaking ? 'text-emerald-300' : 'text-slate-400'" />
       <Slider :aria-label="'Громкость ' + p.userName" :model-value="[p.volume]" class="w-[28%]"
         @update:model-value="emit('setVolume', p.id, $event[0] ?? 100)" />
-      <span class="w-9 text-right text-xs text-[#b8c5dd] tabular-nums">{{ p.volume }}%</span>
+      <span class="w-9 text-right text-xs text-(--room-muted) tabular-nums">{{ p.volume }}%</span>
     </li>
   </ul>
 
@@ -58,7 +58,7 @@ const emit = defineEmits<{
   overflow: hidden;
   border-radius: 16px;
   padding: clamp(12px, 3cqw, 20px);
-  background: #101729;
+  background: var(--room-inset);
 }
 .waiting p { font: 650 clamp(14px, 3cqw, 18px)/1.4 'Unbounded Variable', sans-serif; letter-spacing: -.035em }
 .waiting::after {

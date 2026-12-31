@@ -28,8 +28,8 @@ defineProps<{ inRoom?: boolean }>()
 
 <style scoped>
 .about-app {
-  background: linear-gradient(115deg, #224fd3, #193887 75%);
-  box-shadow: inset 0 0 0 1px #729dff80, inset 0 2px 6px #8fc1ff33;
+  background: var(--room-control, #1e2129);
+  box-shadow: inset 0 0 0 1px var(--room-border, #ffffff14);
 }
 .sticker { transform: rotate(-10deg) }
 .eyes { transform-origin: 50% 48% }

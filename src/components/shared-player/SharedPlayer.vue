@@ -89,7 +89,7 @@ function handleAdapterCommand(cmd: { type: string, currentTime: number }) {
 
 <template>
   <Card
-    class="@container border-none bg-[#0a0e19] overflow-hidden flex flex-col w-full h-full rounded-none sm:rounded-2xl">
+    class="@container border-none bg-(--room-inset) overflow-hidden flex flex-col w-full h-full rounded-none sm:rounded-2xl">
     <CardHeader class="border-b border-white/10 bg-white/[.025] px-3 py-3 @min-[510px]:px-5">
       <div class="flex items-center justify-between w-full">
         <div class="flex items-center gap-2">
@@ -127,7 +127,7 @@ function handleAdapterCommand(cmd: { type: string, currentTime: number }) {
         </div>
         <div class="w-full max-w-md flex items-center gap-2">
           <Input v-model="videoUrlInput" aria-label="Ссылка на видео" placeholder="Вставь ссылку на видео"
-            class="min-w-0 bg-[#192133] border-[#344366] text-white" @keyup.enter="handleLoadVideo" />
+            class="min-w-0 bg-(--room-control) border-(--room-border) text-white" @keyup.enter="handleLoadVideo" />
           <Button aria-label="Загрузить видео" @click="handleLoadVideo" variant="default" size="icon" class="shrink-0">
             <Send class="h-4 w-4" />
           </Button>

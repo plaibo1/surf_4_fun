@@ -32,7 +32,7 @@ function setVolume(value: number) {
       <h2 id="sounds-title" class="panel-heading">
         <AudioLines aria-hidden="true" /> <span>Звуки<span class="hidden @min-[305px]:inline"> комнаты</span></span>
       </h2>
-      <div class="flex items-center gap-2 text-xs font-semibold text-[#b8c5dd]">
+      <div class="flex items-center gap-2 text-xs font-semibold text-(--room-muted)">
         <button type="button" class="flex h-9 min-w-8 items-center justify-center gap-2 rounded-xl px-1 hover:text-white"
           :aria-pressed="volume === 0" aria-label="Заглушить звуки комнаты у себя"
           :title="volume ? 'Заглушить только у себя' : 'Включить звуки у себя'"
@@ -74,17 +74,17 @@ function setVolume(value: number) {
   gap: 7px;
   min-height: clamp(70px, 16cqw, 90px);
   border-radius: clamp(12px, 3cqw, 16px);
-  color: #e6ecff;
-  background: linear-gradient(#1e263b, #181f31);
-  border: 1px solid #313d55;
-  box-shadow: inset 0 1px #ffffff08, 0 2px 0 #090e1b;
+  color: #ebeef6;
+  background: linear-gradient(#ffffff06, transparent), var(--room-control);
+  border: 1px solid var(--room-border);
+  box-shadow: inset 0 1px #ffffff08, 0 2px 0 var(--room-inset);
   font-size: clamp(10px, 3cqw, 13px);
   font-weight: 750;
 }
 .pad img { image-rendering: pixelated }
 .pad:disabled { opacity: .6 }
-.pad:hover:enabled { border-color: #6984be; background: #232f4b }
-.pad.playing, .pad:active:enabled { color: white; background: #224dc2; border-color: #729fff }
+.pad:hover:enabled { border-color: #ffffff30; background: var(--room-hover) }
+.pad.playing, .pad:active:enabled { color: white; background: #234fd2; border-color: #5687ff }
 @media (prefers-reduced-motion: no-preference) {
   .pad, .pad img { transition: transform .14s, border-color .14s }
   .pad:hover:enabled img { transform: translateY(-2px) }

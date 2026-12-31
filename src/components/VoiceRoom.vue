@@ -355,9 +355,9 @@ onUnmounted(() => {
               <div class="min-w-0 flex-1">
                 <h3 class="flex items-center gap-2 font-extrabold">
                   <span class="truncate" :title="userName">{{ userName }}</span>
-                  <span class="text-xs font-medium text-[#99b1dd]">Вы</span>
+                  <span class="text-xs font-medium text-(--room-muted)">Вы</span>
                 </h3>
-                <div class="mt-0.5 text-xs font-semibold text-[#a2b3d3]">
+                <div class="mt-0.5 text-xs font-semibold text-(--room-muted)">
                   <span v-if="!hasMicrophone && error" role="alert" class="text-rose-300">{{ error }}</span>
                   <span v-else-if="!hasMicrophone">Нет микрофона</span>
                   <span v-else-if="checking" class="text-sky-300">Проверка</span>
@@ -519,6 +519,12 @@ onUnmounted(() => {
 <style scoped>
 .room {
   --color-primary: #326aff;
+  --room-panel: #13151b;
+  --room-inset: #0c0e14;
+  --room-control: #1e2129;
+  --room-hover: #292d38;
+  --room-border: #ffffff14;
+  --room-muted: #a9afbf;
   --pad: clamp(16px, min(2vw, 4dvh - 10px), 24px);
   --gap: clamp(14px, min(1.6vw, 4dvh - 12px), 22px);
   --list-height: clamp(112px, 100dvh - 650px, 190px);
@@ -542,9 +548,9 @@ onUnmounted(() => {
   height: 36px;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid #aec5ff35;
+  border: 1px solid var(--room-border);
   border-radius: 999px;
-  background: linear-gradient(#1b2232, #121824);
+  background: var(--room-control);
   color: #edf2ff;
   font-size: 12px;
   font-weight: 750;
@@ -554,7 +560,7 @@ onUnmounted(() => {
 .extension:focus-visible { outline: 2px solid #78a7ff; outline-offset: 3px }
 .room-bar { margin: clamp(14px, 3.5dvh, 40px) 0 var(--gap) }
 h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Variable', sans-serif; letter-spacing: -.045em }
-.room-hash { flex-shrink: 0; width: 1.1em; height: 1.1em; margin-right: 6px; color: #5486ff; font-size: clamp(20px, 2.4vw, 30px) }
+.room-hash { flex-shrink: 0; width: 1.1em; height: 1.1em; margin-right: 6px; color: var(--color-primary); font-size: clamp(20px, 2.4vw, 30px) }
 .icon-action, .mic-action, .room-action, .activities button {
   display: inline-flex;
   position: relative;
@@ -564,26 +570,26 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
   gap: 9px;
   border-radius: 13px;
 }
-.icon-action { width: 38px; height: 38px; color: #9daccc }
+.icon-action { width: 38px; height: 38px; color: var(--room-muted) }
 .icon-action:hover { color: white; background: #ffffff0e }
 .icon-action svg, .room-action svg, .activities svg { width: 18px; height: 18px }
 .room-action { height: 44px; padding: 0 18px; font-size: 14px; font-weight: 750 }
 .invite, .mic-action.live {
   color: white;
-  background: linear-gradient(#437eff, #2357ea);
-  box-shadow: inset 0 1px #ffffff42, 0 4px 16px #1c47cd22;
+  background: linear-gradient(#427bff, #2357f2);
+  box-shadow: inset 0 1px #a4c9ff80, 0 4px 18px #1557ff29;
 }
 .leave, .mic-action.muted { background: #321a26; color: #ff91a4; border: 1px solid #f567792b }
 .room-action:hover, .mic-action:hover:enabled { filter: brightness(1.16) }
 .workspace { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) }
-.panel { min-width: 0; border-radius: 24px; border: 1px solid #263047; background: #101522 }
+.panel { min-width: 0; border-radius: 24px; border: 1px solid var(--room-border); background: var(--room-panel) }
 .room :deep(.panel-heading) { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; letter-spacing: -.025em }
-.room :deep(.panel-heading svg) { width: 20px; height: 20px; color: #7da3ff }
+.room :deep(.panel-heading svg) { width: 20px; height: 20px; color: var(--room-muted) }
 .people { display: flex; flex-direction: column; padding: var(--pad); gap: clamp(12px, 2dvh, 18px) }
 .messages { grid-column: 2; grid-row: 1 / 3 }
 .sounds { grid-column: 1; grid-row: 2 }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr); grid-column: 1 / -1; gap: var(--gap); min-width: 0; align-self: start }
-.local { padding: clamp(10px, 2.2cqw, 14px); border-radius: 17px; background: #182440; border: 1px solid #2a4375 }
+.local { padding: clamp(10px, 2.2cqw, 14px); border-radius: 17px; background: #1a1e29; border: 1px solid var(--room-border) }
 .avatar {
   display: grid;
   place-items: center;
@@ -591,14 +597,14 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
   height: 46px;
   flex-shrink: 0;
   font: 750 19px/1 'Unbounded Variable', sans-serif;
-  color: #d7e5ff;
-  background: #24448b;
-  border: 1px solid #3963b5;
+  color: #dce8ff;
+  background: #203c85;
+  border: 1px solid #4777e6;
   border-radius: 15px;
 }
 .avatar.speaking { outline: 2px solid #54e6b1; outline-offset: 2px }
 .mic-actions { display: flex; align-items: center; gap: 7px }
-.mic-action { height: 41px; width: 41px; color: #e0eaff; background: #263659 }
+.mic-action { height: 41px; width: 41px; color: #eef0f6; background: var(--room-hover) }
 .mic-action svg { width: 19px; height: 19px }
 .mic-action[aria-expanded=true] { box-shadow: inset 0 0 0 1px #8eafff; background: #294475 }
 .mic-action:disabled, .activities button:disabled { opacity: .5 }
@@ -608,13 +614,13 @@ h1 { margin-right: 10px; font: 800 clamp(22px, 2.45vw, 32px)/1.35 'Unbounded Var
   font-size: 13px;
   font-weight: 700;
   letter-spacing: -.02em;
-  color: #dbe5fa;
-  background: #192133;
-  border: 1px solid #2b354c;
+  color: #e7e9f1;
+  background: var(--room-control);
+  border: 1px solid var(--room-border);
 }
-.activities button:hover:enabled { color: white; background: #25314c }
-.activities button[aria-pressed=true] { background: #21499c; border-color: #487df0; color: white }
-.activities button[aria-pressed=true]:hover { background: #2a5bbd }
+.activities button:hover:enabled { color: white; background: var(--room-hover) }
+.activities button[aria-pressed=true] { background: #234fd2; border-color: #5687ff; color: white }
+.activities button[aria-pressed=true]:hover { background: #2b5ae6 }
 @media (prefers-reduced-motion: no-preference) {
   .extension svg { transition: transform .2s }
   .extension:hover svg:first-child { transform: rotate(30deg) }
