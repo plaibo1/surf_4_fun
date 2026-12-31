@@ -7,6 +7,7 @@ import victory from '@/assets/sounds/victory.svg'
 import applause from '@/assets/sounds/applause.svg'
 import horn from '@/assets/sounds/horn.svg'
 import crickets from '@/assets/sounds/crickets.svg'
+import petrik from '@/assets/sounds/petrik.svg'
 
 defineProps<{ active: SoundId | null, connected: boolean, deafened: boolean }>()
 defineEmits<{ play: [id: SoundId] }>()
@@ -18,6 +19,7 @@ const pads = [
   { id: 'applause', label: 'Браво', title: 'Аплодисменты', icon: applause },
   { id: 'horn', label: 'Гудок', title: 'Сигнальный гудок', icon: horn },
   { id: 'crickets', label: 'Сверчки', title: 'Стрекот сверчков', icon: crickets },
+  { id: 'petrik', label: 'Петрик', title: 'Петрик', icon: petrik },
 ] as const
 
 function setVolume(value: number) {
@@ -62,7 +64,8 @@ function setVolume(value: number) {
 .soundboard { padding: calc(var(--pad) - 7px) var(--pad) var(--pad) }
 .pads {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: clamp(6px, 2cqw, 12px);
   margin-top: clamp(6px, 2cqw, 12px);
 }
